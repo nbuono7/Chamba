@@ -1,6 +1,7 @@
 
 const BACKEND = 'https://chamba-backend-vurx.onrender.com';
 let tipoSeleccionado = null;
+let esEmpresa = false;
 let emailRegistrado = '';
 let timerReenvio = null;
 
@@ -12,11 +13,13 @@ const RUBROS_MATRICULA_OBLIGATORIA = {
   'Plomería': 'Si trabajás en CABA, la otorga la Agencia Gubernamental de Control (AGC). Si además hacés trabajos de gas, necesitás la matrícula de gasista por separado.'
 };
 
+function campoPrestador(id) { return document.getElementById((esEmpresa ? 'empresa-' : '') + id); }
+
 function onCambioEspecialidad() {
-  const especialidad = document.getElementById('f-especialidad').value;
-  const bloque = document.getElementById('bloque-matricula-obligatoria');
-  const texto = document.getElementById('matricula-obligatoria-texto');
-  const hint = document.getElementById('f-matricula-hint');
+  const especialidad = campoPrestador('f-especialidad').value;
+  const bloque = campoPrestador('bloque-matricula-obligatoria');
+  const texto = campoPrestador('matricula-obligatoria-texto');
+  const hint = campoPrestador('f-matricula-hint');
   if (RUBROS_MATRICULA_OBLIGATORIA[especialidad]) {
     bloque.style.display = 'block';
     texto.textContent = RUBROS_MATRICULA_OBLIGATORIA[especialidad];
@@ -28,11 +31,23 @@ function onCambioEspecialidad() {
 }
 
 function selectTipo(tipo) {
-  tipoSeleccionado = tipo;
+  esEmpresa=tipo==='empresa';
+  tipoSeleccionado = esEmpresa?'socio':tipo;
+  tipo=tipoSeleccionado;
+  document.getElementById('empresa-fields').hidden=!esEmpresa;
+  document.querySelector('label[for="f-nombre"]').textContent=esEmpresa?'Nombre comercial *':'Nombre completo *';
+  document.querySelector('label[for="f-direccion"]').textContent=esEmpresa?'Domicilio operativo *':'Dirección donde vivís *';
+  document.getElementById('datos-contacto-titulo').textContent=esEmpresa?'Contacto y acceso de la empresa':'Datos personales';
+  for(const [id,activo] of [['empresa-fields',esEmpresa],['socio-fields',tipo==='socio'&&!esEmpresa]]) {
+    const bloque=document.getElementById(id);
+    bloque.hidden=!activo;
+    bloque.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=!activo);
+  }
+  document.getElementById('tipo-empresa').classList.toggle('selected',esEmpresa);
   document.getElementById('tipo-cliente').classList.toggle('selected', tipo === 'cliente');
-  document.getElementById('tipo-socio').classList.toggle('selected', tipo === 'socio');
+  document.getElementById('tipo-socio').classList.toggle('selected', tipo === 'socio' && !esEmpresa);
   document.getElementById('form-card').style.display = 'block';
-  document.getElementById('socio-fields').classList.toggle('visible', tipo === 'socio');
+  document.getElementById('socio-fields').classList.toggle('visible', tipo === 'socio' && !esEmpresa);
   document.getElementById('btn-submit').textContent = tipo === 'cliente' ? 'Crear cuenta' : 'Enviar solicitud';
   document.getElementById('form-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -144,22 +159,28 @@ async function registrar() {
 
   const body = { nombre, email, nombre_usuario, telefono, tipo: tipoSeleccionado, password, direccion_residencia };
 
+  if(esEmpresa){
+    body.empresa={razon_social:document.getElementById('f-razon-social').value.trim(),cuit:document.getElementById('f-cuit').value.trim(),domicilio_fiscal:document.getElementById('f-domicilio-fiscal').value.trim(),representante:document.getElementById('f-representante').value.trim(),cargo:document.getElementById('f-cargo').value.trim(),autorizado:document.getElementById('f-empresa-autorizado').checked};
+    if(Object.values(body.empresa).some(v=>!v))return showError('Completá los datos de la empresa y confirmá tu autorización.');
+    body.empresa.responsable_tecnico=document.getElementById('f-responsable-tecnico').value.trim();
+    if(RUBROS_MATRICULA_OBLIGATORIA[campoPrestador('f-especialidad').value]&&!body.empresa.responsable_tecnico)return showError('Indicá quién es el titular de la matrícula habilitante.');
+  }
   if (tipoSeleccionado === 'socio') {
-    const dni = document.getElementById('f-dni').value.trim();
-    const especialidad = document.getElementById('f-especialidad').value;
-    const experiencia = document.getElementById('f-experiencia').value.trim();
-    const matricula = document.getElementById('f-matricula').value.trim();
-    const matricula_organismo = document.getElementById('f-matricula-organismo').value.trim();
-    const direccion_trabajo = document.getElementById('f-direccion-trabajo').value.trim();
-    if (!dni || !especialidad || !experiencia) return showError('Completá todos los campos obligatorios para socios.');
+    const dni = campoPrestador('f-dni').value.trim();
+    const especialidad = campoPrestador('f-especialidad').value;
+    const experiencia = campoPrestador('f-experiencia').value.trim();
+    const matricula = campoPrestador('f-matricula').value.trim();
+    const matricula_organismo = campoPrestador('f-matricula-organismo').value.trim();
+    const direccion_trabajo = campoPrestador('f-direccion-trabajo').value.trim();
+    if (!dni || !especialidad || !experiencia) return showError(esEmpresa?'Completá los datos obligatorios de servicios y documentación de la empresa.':'Completá todos los campos obligatorios para socios.');
     if (RUBROS_MATRICULA_OBLIGATORIA[especialidad] && (!matricula || !matricula_organismo)) {
       return showError(`${especialidad} exige matrícula habilitante: completá el número y el organismo que te la otorgó.`);
     }
 
-    const archivoDni = document.getElementById('f-dni-foto').files[0];
-    const archivoPerfil = document.getElementById('f-foto-perfil').files[0];
-    if (!archivoDni) return showError('Subí una foto de tu DNI (frente).');
-    if (!archivoPerfil) return showError('Subí una foto de perfil donde se te vea la cara.');
+    const archivoDni = campoPrestador('f-dni-foto').files[0];
+    const archivoPerfil = campoPrestador('f-foto-perfil').files[0];
+    if (!archivoDni) return showError(esEmpresa?'Subí el DNI del responsable de la empresa (frente).':'Subí una foto de tu DNI (frente).');
+    if (!archivoPerfil) return showError(esEmpresa?'Subí el logo de la empresa.':'Subí una foto de perfil donde se te vea la cara.');
 
     const TIPOS_PERMITIDOS = ['image/jpeg', 'image/png', 'image/webp'];
     const TAMANO_MAX = 8 * 1024 * 1024; // 8MB
@@ -323,6 +344,12 @@ function showError(msg) {
     if (Array.isArray(especialidades)) {
       select.innerHTML = Chamba.html('<option value="">Elegí una especialidad</option>' +
         especialidades.filter(e => e.activa).map(e => `<option>${Chamba.escape(e.nombre)}</option>`).join(''));
+      document.getElementById('empresa-f-especialidad').innerHTML=select.innerHTML;
     }
   } catch(e) {}
 })();
+
+document.getElementById('tipo-empresa').addEventListener('click',()=>selectTipo('empresa'));
+if(new URLSearchParams(window.location.search).get('tipo')==='empresa')selectTipo('empresa');
+
+document.querySelector('#empresa-servicios .address-search').addEventListener('click',()=>onBuscarDireccion(document.getElementById('empresa-f-direccion-trabajo'),'empresa-f-direccion-trabajo-sugerencias'));

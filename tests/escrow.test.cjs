@@ -13,6 +13,17 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await db.exec(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8'));await db.exec(fs.readFileSync(path.join(__dirname,'constraints.sql'),'utf8'));await db.exec('create extension unaccent;');
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
+ await t.test('company is one provider: custody and proceeds belong to its account',async()=>{
+ const j=await job();const company={razon_social:'Synthetic Company SA',cuit:'30123456781',representante:'Synthetic Representative'};
+ const registered=id();const anotherCompany={...company,cuit:'20123456786'};
+ await rpc('chamba_register',[{id:registered,nombre:'Company registration',email:registered+'@example.invalid',tipo:'socio',estado:'pendiente',nombre_usuario:'empresa_'+registered.slice(0,8),empresa:anotherCompany},[]]);
+ const registeredRow=await row('select empresa,estado,email_verificado from usuarios where id=$1',[registered]);assert.deepEqual(registeredRow.empresa,anotherCompany);assert.equal(registeredRow.estado,'pendiente');assert.equal(registeredRow.email_verificado,false);
+ await db.query('update usuarios set empresa=$1 where id=$2',[company,j.soc]);
+ await assert.rejects(db.query('update usuarios set empresa=$1 where id=$2',[company,j.cli]));
+ const another=await person('socio');await assert.rejects(db.query('update usuarios set empresa=$1 where id=$2',[company,another]));
+ await pay(j);await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
+ assert.equal((await custody(j)).socio_id,j.soc);assert.equal(Number((await balance(j.soc)).saldo_disponible),8700);assert.equal(Number((await balance(another)).saldo_disponible),0);
+ });
  await t.test('payment requires explicit notice and code starts a hold, never immediate payout',async()=>{
  const j=await job();await assert.rejects(rpc('chamba_job_action',[j.cli,'accept',j.oid,{codigo:'1234'}]),/acept/);await pay(j);await pay(j);assert.equal((await custody(j)).estado,'pendiente_codigo');
  await assert.rejects(rpc('chamba_job_action',[j.cli,'finish',j.jid,{codigo:'1234'}]),/Solo el socio/);

@@ -123,3 +123,14 @@ test('admin password and challenge-bound email code produce a short-lived verifi
  assert.equal(result.status,200);const session=jwt.verify(result.body.token,'test-secret');assert.equal(session.mfa,true);assert.equal(session.exp-session.iat,3600);assert.equal(result.body.usuario.password_hash,undefined);
  assert.equal(v.calls[1][2].p_hash,require('node:crypto').createHash('sha256').update(challenge.nonce+':123456').digest('hex'));
 });
+
+test('company registration rejects forged roles, malformed CUIT and missing authorization before writes',async()=>{
+ const base={nombre:'Empresa Test',email:'company@example.invalid',tipo:'socio',dni:'12345678',empresa:{razon_social:'Empresa Test SA',cuit:'30-12345678-1',representante:'Ana Test',cargo:'Titular',domicilio_fiscal:'Calle Test 123',autorizado:true}};
+ for(const change of [{tipo:'cliente'},{empresa:{...base.empresa,cuit:'123'}},{empresa:{...base.empresa,autorizado:false}},{empresa:[]},{dni:''}]){
+  const h=harness();const r=await h.request('post','/api/usuarios/registro',null,{...base,...change});assert.equal(r.status,400);assert.equal(h.calls.length,0);
+ }
+ const h=harness([[{id:client.id}]]);const r=await h.request('post','/api/usuarios/registro',null,base);assert.equal(r.status,409);assert.match(h.calls[0][0],/30123456781/);
+});
+test('company identity cannot be rewritten through profile editing',async()=>{
+ const h=harness();assert.equal((await h.request('patch','/api/usuarios/'+partner.id,partner,{empresa:{cuit:'forged'}})).status,403);assert.equal(h.calls.length,0);
+});

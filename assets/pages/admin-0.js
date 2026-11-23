@@ -327,7 +327,8 @@ async function verUsuario(id) {
     ${u.tipo === 'socio' ? `
     <hr class="modal-divider">
     <div class="modal-field"><label>Especialidad</label><div class="val">${Chamba.escape(u.especialidad||'—')}</div></div>
-    <div class="modal-field"><label>DNI</label><div class="val">${Chamba.escape(u.dni||'—')}</div></div>
+    ${u.empresa ? `<div class="modal-field"><label>Empresa · razón social</label><div class="val">${Chamba.escape(u.empresa.razon_social)}</div></div><div class="modal-field"><label>CUIT</label><div class="val">${Chamba.escape(u.empresa.cuit)}</div></div><div class="modal-field"><label>Domicilio fiscal</label><div class="val">${Chamba.escape(u.empresa.domicilio_fiscal)}</div></div><div class="modal-field"><label>Responsable y cargo</label><div class="val">${Chamba.escape(u.empresa.representante)} · ${Chamba.escape(u.empresa.cargo)}</div></div><div class="modal-field"><label>Titular de matrícula</label><div class="val">${Chamba.escape(u.empresa.responsable_tecnico||'No aplica')}</div></div><p>Antes de aprobar: verificar CUIT, razón social, representación y habilitaciones del personal que prestará el servicio. La declaración del solicitante no acredita por sí sola estos datos.</p>` : ''}
+    <div class="modal-field"><label>${u.empresa?'DNI del responsable':'DNI'}</label><div class="val">${Chamba.escape(u.dni||'—')}</div></div>
     <div class="modal-field"><label>Experiencia</label><div class="val">${Chamba.escape(u.experiencia||'—')}</div></div>
     <div class="modal-field"><label>Matrícula</label><div class="val">${Chamba.escape(u.matricula||'—')}${Chamba.escape(u.matricula_organismo ? ' · '+u.matricula_organismo : '')}</div></div>
     <div class="modal-field"><label>Reputación</label><div class="val">${Chamba.escape(u.promedio_estrellas ? u.promedio_estrellas+' ⭐ ('+(u.total_calificaciones||0)+' reviews)' : 'Sin calificaciones aún')}</div></div>

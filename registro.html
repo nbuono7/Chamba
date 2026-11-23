@@ -156,10 +156,11 @@
     <div role="button" tabindex="0" class="tipo-card" id="tipo-socio" data-event-1="">
       <div class="tipo-icon">🔧</div>
       <div class="tipo-name">Socio</div>
-      <div class="tipo-desc">Soy un profesional y quiero ofrecer mis servicios</div>
+      <div class="tipo-desc">Soy un profesional independiente y quiero ofrecer mis servicios</div>
     </div>
   </div>
 
+  <div style="text-align:center;margin:16px 0"><button type="button" id="tipo-empresa" class="btn-submit">¿Sos empresa? Registrate acá</button></div>
   <!-- FORM -->
   <div class="card" id="form-card" style="display:none">
     <div class="error-box" role="alert" id="error-box"></div>
@@ -185,8 +186,72 @@
     </div>
 
     <div id="form-content">
+      <section id="empresa-fields" hidden>
+        <div class="form-section">Datos de la empresa</div>
+        <p>El cliente contrata y conversa con tu empresa. Ustedes organizan su equipo y reciben el saldo en una única cuenta. Los pagos siguen siendo simulados.</p>
+        <div class="form-group"><label for="f-razon-social">Razón social *</label><input id="f-razon-social" maxlength="200" placeholder="Razón social registrada" /></div>
+        <div class="form-group"><label for="f-cuit">CUIT *</label><input id="f-cuit" maxlength="13" inputmode="numeric" placeholder="30-12345678-9" /></div>
+        <div class="form-group"><label for="f-domicilio-fiscal">Domicilio fiscal *</label><input id="f-domicilio-fiscal" maxlength="300" /></div>
+        <div class="form-group"><label for="f-representante">Nombre completo del responsable de la cuenta *</label><input id="f-representante" maxlength="100" /></div>
+        <div class="form-group"><label for="f-cargo">Cargo o vínculo con la empresa *</label><input id="f-cargo" maxlength="100" placeholder="Titular, representante autorizado…" /></div>
+        <div class="form-group"><label for="f-responsable-tecnico">Profesional titular de la matrícula (si el rubro la exige)</label><input id="f-responsable-tecnico" maxlength="100" /><p class="hint">Informá abajo su número de matrícula y organismo. La empresa debe asignar personal habilitado para cada trabajo.</p></div>
+        <p>Administración revisará la identidad, el CUIT y la representación antes de aprobar la cuenta; puede solicitar documentación adicional. Los datos del representante no se muestran al cliente.</p>
+        <label><input type="checkbox" id="f-empresa-autorizado" /> Estoy autorizado a administrar esta cuenta en nombre de la empresa.</label>
+      <div id="empresa-servicios">
+        <div class="form-section">Servicios y documentación de la empresa</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="empresa-f-dni">DNI del responsable <span class="required">*</span></label>
+            <input type="text" id="empresa-f-dni" placeholder="28.445.123" />
+          </div>
+          <div class="form-group">
+            <label for="empresa-f-especialidad">Especialidad <span class="required">*</span></label>
+            <select id="empresa-f-especialidad" data-event-9=""><option value="">Elegí una especialidad</option></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="empresa-f-experiencia">Experiencia de la empresa <span class="required">*</span></label>
+            <input type="text" id="empresa-f-experiencia" placeholder="Ej: 8 años" />
+          </div>
+          <div class="form-group">
+            <label for="empresa-f-matricula">Matrícula del profesional habilitado</label>
+            <input type="text" id="empresa-f-matricula" placeholder="Ej: MAT-PLO-1234" />
+            <div class="hint" id="empresa-f-matricula-hint">Si no tenés, dejalo vacío</div>
+          </div>
+        </div>
+        <div class="form-group" id="empresa-bloque-matricula-obligatoria" style="display:none;background:#eef4ff;border:1px solid #93c5fd;border-radius:8px;padding:14px">
+          <div style="font-size:13.5px;font-weight:600;color:#1e40af;margin-bottom:6px">🎓 Este rubro exige matrícula habilitante</div>
+          <div id="empresa-matricula-obligatoria-texto" style="font-size:13px;color:#1e40af;margin-bottom:10px"></div>
+          <label for="empresa-f-matricula-organismo">Organismo que otorgó la matrícula <span class="required">*</span></label>
+          <input type="text" id="empresa-f-matricula-organismo" placeholder="Ej: MetroGAS, AGC, Colegio de..."/>
+        </div>
+        <div class="form-group" style="position:relative">
+          <label for="empresa-f-direccion-trabajo">Zona de cobertura de la empresa</label>
+          <input type="text" id="empresa-f-direccion-trabajo" placeholder="Ej: Barrio Palihue, Bahía Blanca" autocomplete="off"/><button type="button" class="address-search">Buscar dirección</button><small class="address-hint">Buscá calle, número y ciudad. No incluyas nombres ni datos privados. © OpenStreetMap</small>
+          <div id="empresa-f-direccion-trabajo-sugerencias" class="sugerencias-box"></div>
+          <div class="hint">Opcional: si no indicás otra zona, usamos el domicilio operativo.</div>
+        </div>
+        <div class="form-group" style="background:#fef3e2;border:1px solid #fbbf24;border-radius:8px;padding:12px;font-size:13px;color:#854f0b">
+          ⏳ <strong>Revisamos tu solicitud</strong> — Una vez que te registres, nuestro equipo va a revisar tu perfil y te avisamos por email si fue aprobado. Esto puede tardar hasta 48hs.
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="empresa-f-dni-foto">DNI del responsable (frente) <span class="required">*</span></label>
+            <input type="file" id="empresa-f-dni-foto" accept="image/jpeg,image/png,image/webp"/><p class="address-hint">El DNI acredita la identidad de quien administra la cuenta empresarial. Solo lo ve administración.</p>
+            <div class="hint">Solo la ve nuestro equipo, para verificar tu identidad. Nunca se muestra públicamente.</div>
+          </div>
+          <div class="form-group">
+            <label for="empresa-f-foto-perfil">Logo de la empresa <span class="required">*</span></label>
+            <input type="file" id="empresa-f-foto-perfil" accept="image/jpeg,image/png,image/webp"/>
+            <div class="hint">El logo se muestra al cliente después de confirmar el trabajo.</div>
+          </div>
+        </div>
+      </div>
+
+      </section>
       <!-- DATOS PERSONALES -->
-      <div class="form-section">Datos personales</div>
+      <div class="form-section" id="datos-contacto-titulo">Datos personales</div>
       <div class="form-row">
         <div class="form-group">
           <label for="f-nombre">Nombre completo <span class="required">*</span></label>

@@ -1,0 +1,20 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const {JSDOM}=require('jsdom');
+test('company entry selects the provider workflow and restores personal labels when switching',()=>{
+ const root=path.join(__dirname,'..');const dom=new JSDOM(fs.readFileSync(path.join(root,'registro.html'),'utf8'),{runScripts:'outside-only',url:'https://example.invalid/registro'});const w=dom.window;
+ w.HTMLElement.prototype.scrollIntoView=function(){};w.Chamba={response:async()=>({ok:true,json:async()=>[]})};
+ w.eval(fs.readFileSync(path.join(root,'assets/pages/registro-0.js'),'utf8'));
+ w.document.getElementById('tipo-empresa').click();assert.equal(w.document.getElementById('empresa-fields').hidden,false);assert.match(w.document.querySelector('label[for="f-nombre"]').textContent,/comercial/);assert.equal(w.document.getElementById('socio-fields').classList.contains('visible'),false);
+ assert.equal(w.document.getElementById('socio-fields').hidden,true);
+ assert.equal(w.document.getElementById('f-dni-foto').disabled,true);
+ assert.equal(w.document.getElementById('empresa-f-dni-foto').disabled,false);
+ assert.equal(w.document.getElementById('tipo-socio').classList.contains('selected'),false);
+ w.document.getElementById('f-dni').value='independiente';
+ w.document.getElementById('empresa-f-dni').value='empresa';
+ assert.equal(w.campoPrestador('f-dni').value,'empresa');
+ w.selectTipo('socio');
+ assert.equal(w.document.getElementById('empresa-fields').hidden,true);
+ assert.equal(w.document.getElementById('empresa-f-dni-foto').disabled,true);
+ assert.equal(w.document.getElementById('f-dni-foto').disabled,false);
+ assert.equal(w.campoPrestador('f-dni').value,'independiente');
+ w.selectTipo('cliente');assert.equal(w.document.getElementById('empresa-fields').hidden,true);assert.equal(w.document.getElementById('socio-fields').classList.contains('visible'),false);assert.match(w.document.querySelector('label[for="f-nombre"]').textContent,/completo/);dom.window.close();
+});

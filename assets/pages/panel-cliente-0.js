@@ -525,7 +525,7 @@ function renderCardNegociacion(p) {
         <div class="oferta-card ${Chamba.escape(i===0?'mejor':'')}">
           ${i===0 ? '<div style="font-size:11px;font-weight:600;color:var(--teal);margin-bottom:6px">⭐ MEJOR OFERTA</div>' : ''}
           <div class="oferta-header">
-            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} trabajos</div></div>
+            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}${o.es_empresa ? ' <span class="badge">Empresa</span>' : ''}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} trabajos</div></div>
             <div class="oferta-precio">${Chamba.escape(fmt(o.precio_ofertado))}</div>
           </div>
           ${o.ultima_oferta_de==='cliente' ? `<div style="font-size:12px;color:var(--amber);font-weight:500;margin-top:4px">⏳ Esperando respuesta del socio a tu contraoferta</div>` : ''}

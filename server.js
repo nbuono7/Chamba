@@ -479,7 +479,7 @@ app.patch('/api/especialidades/:id', auth, soloAdmin, async (req, res) => {
 app.get('/api/usuarios', auth, async (req, res) => {
   const tipo = req.query.tipo ? `&tipo=eq.${encodeURIComponent(req.query.tipo)}` : '';
   const propietario = req.usuario.tipo === 'admin' ? '' : `&id=eq.${encodeURIComponent(req.usuario.id)}`;
-  res.json(await sb(`usuarios?select=id,nombre,email,telefono,tipo,estado,especialidad,dni,experiencia,matricula,matricula_organismo,nombre_usuario,nombre_usuario_actualizado_at,conversion_desde_cliente,trabajos_completados,promedio_estrellas,total_calificaciones,saldo_disponible,saldo_bloqueado,created_at&order=created_at.desc${tipo}${propietario}`));
+  res.json(await sb(`usuarios?select=id,nombre,email,telefono,tipo,estado,especialidad,dni,experiencia,matricula,matricula_organismo,nombre_usuario,nombre_usuario_actualizado_at,conversion_desde_cliente,trabajos_completados,promedio_estrellas,total_calificaciones,saldo_disponible,saldo_bloqueado,empresa,created_at&order=created_at.desc${tipo}${propietario}`));
 });
 
 // Fotos de DNI y perfil de un Socio, solo para el admin (URLs firmadas, el bucket es privado)
@@ -532,11 +532,26 @@ app.get('/api/usuarios/chequear-usuario', async (req, res) => {
   }
 });
 
+function validarEmpresa(value,tipo) {
+ if(value===undefined || value===null)return null;
+ if(tipo!=='socio'||typeof value!=='object'||Array.isArray(value))throw Object.assign(Error('Tipo de cuenta empresarial inválido.'),{status:400});
+ const cuit=String(value.cuit||'').replace(/[\s-]/g,'');
+ const weights=[5,4,3,2,7,6,5,4,3,2];
+ const check=/^\d{11}$/.test(cuit)?(11-weights.reduce((sum,w,i)=>sum+w*Number(cuit[i]),0)%11)%11:-1;
+ if(check!==Number(cuit[10])||check<0||/^0+$/.test(cuit))throw Object.assign(Error('Revisá el CUIT de la empresa: debe tener 11 dígitos válidos.'),{status:400});
+ if(value.autorizado!==true)throw Object.assign(Error('Confirmá que estás autorizado a administrar esta empresa.'),{status:400});
+ return {razon_social:textValue(value.razon_social,200),cuit,representante:textValue(value.representante,100),cargo:textValue(value.cargo,100),domicilio_fiscal:textValue(value.domicilio_fiscal,300),autorizado_at:new Date().toISOString()};
+}
+
 app.post('/api/usuarios/registro', async (req, res) => {
   const { nombre, telefono, tipo, especialidad, dni, experiencia, matricula, matricula_organismo, mensaje_solicitud, password, nombre_usuario, direccion_residencia, direccion_trabajo, dni_foto, foto_perfil } = req.body;
   const email=typeof req.body.email==='string'?req.body.email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof nombre!=='string'||!nombre.trim()||nombre.length>100)return res.status(400).json({error:'Revisá tu nombre y email.'});
   if (!['cliente', 'socio'].includes(tipo)) return res.status(400).json({ error: 'Tipo de cuenta inválido.' });
+  const empresa=validarEmpresa(req.body.empresa,tipo);
+  if(empresa && splitServices(especialidad).some(e=>RUBROS_MATRICULA_OBLIGATORIA.includes(e)))empresa.responsable_tecnico=textValue(req.body.empresa.responsable_tecnico,100);
+  if(empresa && !/^[0-9]{7,8}$/.test(String(dni||'').replace(/[. ]/g,'')))return res.status(400).json({error:'Ingresá el DNI de la persona responsable de la cuenta.'});
+  if(empresa && (await sb(`usuarios?empresa->>cuit=eq.${empresa.cuit}&select=id`)).length)return res.status(409).json({error:'Ya hay una cuenta registrada con ese CUIT. Contactá a ChamBA para recuperar el acceso.'});
   const exists = await sb(`usuarios?email=eq.${encodeURIComponent(email)}&select=id`);
   if (exists.length > 0) return res.status(400).json({ error: 'Ya existe una cuenta con ese email.' });
 
@@ -558,7 +573,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
   // La foto de perfil no se muestra a ningún Cliente hasta que paga por el trabajo (evita discriminación por aspecto antes de esa instancia).
   if (tipo === 'socio') {
     if (!dni_foto || !dni_foto.data || !dni_foto.mime) return res.status(400).json({ error: 'Subí una foto de tu DNI (frente).' });
-    if (!foto_perfil || !foto_perfil.data || !foto_perfil.mime) return res.status(400).json({ error: 'Subí una foto de perfil donde se te vea la cara.' });
+    if (!foto_perfil || !foto_perfil.data || !foto_perfil.mime) return res.status(400).json({ error: empresa?'Subí el logo de la empresa.':'Subí una foto de perfil donde se te vea la cara.' });
     const vDni = validarArchivo(dni_foto.data, dni_foto.mime);
     if (!vDni.ok) return res.status(400).json({ error: 'Foto de DNI: ' + vDni.error });
     const vPerfil = validarArchivo(foto_perfil.data, foto_perfil.mime);
@@ -584,7 +599,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const estado = tipo === 'cliente' ? 'aprobado' : 'pendiente';
   const uid=crypto.randomUUID(), uploads=[];
   let writeStarted=false;
-  const user={id:uid,nombre:nombre.trim(),email,telefono,tipo,especialidad,dni,experiencia,matricula,matricula_organismo,mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
+  const user={id:uid,empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad,dni,experiencia,matricula,matricula_organismo,mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
   try {
     if(tipo==='socio') {
       for(const [field,file] of [['dni_foto_path',dni_foto],['foto_perfil_path',foto_perfil]]) {
@@ -1003,7 +1018,7 @@ app.get('/api/ofertas', auth, async (req, res) => {
     const ofertas = await sbAll(`ofertas?select=*&order=created_at.desc,id.asc${scope}${pedido_id}${socio_id}`);
     if (Array.isArray(ofertas) && ofertas.length) {
       const ids = [...new Set(ofertas.map(o => o.socio_id).filter(Boolean))];
-      const socios = ids.length ? await sb(`usuarios?id=in.(${ids.join(',')})&select=id,promedio_estrellas,trabajos_completados,foto_perfil_path`) : [];
+      const socios = ids.length ? await sb(`usuarios?id=in.(${ids.join(',')})&select=id,promedio_estrellas,trabajos_completados,foto_perfil_path,empresa`) : [];
       const mapa = {};
       (Array.isArray(socios) ? socios : []).forEach(s => mapa[s.id] = s);
 
@@ -1015,6 +1030,7 @@ app.get('/api/ofertas', auth, async (req, res) => {
 
       for (const o of ofertas) {
         const s = mapa[o.socio_id];
+        o.es_empresa = !!s?.empresa;
         o.rep_promedio = s?.promedio_estrellas || 0;
         o.trabajos_completados = s?.trabajos_completados || 0;
         const job=mapaPedidos[o.pedido_id];const yaPagado=job && ['pagado','liberado'].includes(job.estado_pago) && job.profesional_id===o.socio_id && (job.usuario_id===req.usuario.id||req.usuario.tipo==='admin');
