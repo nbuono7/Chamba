@@ -18,3 +18,17 @@ test('company entry selects the provider workflow and restores personal labels w
  assert.equal(w.campoPrestador('f-dni').value,'independiente');
  w.selectTipo('cliente');assert.equal(w.document.getElementById('empresa-fields').hidden,true);assert.equal(w.document.getElementById('socio-fields').classList.contains('visible'),false);assert.match(w.document.querySelector('label[for="f-nombre"]').textContent,/completo/);dom.window.close();
 });
+test('specialties keep individual licenses, reject duplicates and stay excluded from company signup',()=>{
+ const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../registro.html'),'utf8'),{runScripts:'outside-only',url:'https://example.invalid/registro'}),w=dom.window,d=w.document;
+ w.HTMLElement.prototype.scrollIntoView=function(){};w.Chamba={response:async()=>({json:async()=>[]})};w.eval(fs.readFileSync(path.join(__dirname,'../assets/pages/registro-0.js'),'utf8'));
+ d.getElementById('f-especialidad').innerHTML='<option>Fletes</option><option>Gas</option><option>Electricidad</option>';
+ w.selectTipo('socio');d.getElementById('agregar-especialidad').click();const row=d.querySelector('.especialidad-extra'),select=row.querySelector('select');select.value='Gas';select.dispatchEvent(new w.Event('change'));
+ assert.equal(row.querySelector('[data-campo="matricula"]').parentElement.hidden,false);assert.throws(()=>w.especialidadesDelSocio(),/matrícula/);
+ row.querySelector('[data-campo="matricula"]').value='G-123';row.querySelector('[data-campo="organismo"]').value='Organismo Test';
+ assert.deepEqual(JSON.parse(JSON.stringify(w.especialidadesDelSocio())),[{especialidad:'Fletes',matricula:'',organismo:''},{especialidad:'Gas',matricula:'G-123',organismo:'Organismo Test'}]);
+ select.value='Fletes';assert.throws(()=>w.especialidadesDelSocio(),/repitas/);select.value='Gas';
+ w.selectTipo('empresa');assert.equal(select.disabled,true);assert.equal(d.getElementById('f-documento-fiscal').disabled,true);assert.equal(d.getElementById('f-empresa-matriculados').disabled,false);assert.equal(d.getElementById('empresa-f-matricula'),null);assert.equal(d.getElementById('f-responsable-tecnico'),null);
+ w.selectTipo('socio');assert.equal(select.disabled,false);row.querySelector('button').click();assert.equal(d.querySelector('.especialidad-extra'),null);
+ for(const id of ['f-dni-foto','f-foto-perfil','empresa-f-dni-foto','empresa-f-foto-perfil'])assert.equal(d.getElementById(id).parentElement.querySelector('.hint,p'),null);
+ dom.window.close();
+});

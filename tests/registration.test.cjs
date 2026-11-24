@@ -1,0 +1,19 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path'),request=require('supertest');
+const source=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
+const photo={data:Buffer.from([255,216,255,0]).toString('base64'),mime:'image/jpeg'},pdf={data:Buffer.from('%PDF-1.7\nSynthetic test').toString('base64'),mime:'application/pdf'};
+function harness(){const writes=[],uploads=[];const sandbox={Buffer,AbortSignal,console:{log(){},warn(){},error(){}},setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret',SUPABASE_URL:'https://test.invalid'},on(){}},require(name){if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},mockFetch:async(url,opts={})=>{const u=new URL(url);let body=[];if(u.pathname.includes('/storage/'))uploads.push({url,...opts});else if(opts.method==='POST'){writes.push({url,body:JSON.parse(opts.body)});body={};}else if(u.pathname.endsWith('/especialidades'))body=['Fletes','Gas','Electricidad'].map(nombre=>({nombre}));return {ok:true,status:200,json:async()=>body};}};
+ vm.runInNewContext(source.replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);vm.runInNewContext("geocodificar=async()=>({lat:-34,lng:-58,zona:'Test'});",sandbox);
+ return {writes,uploads,send:body=>request(sandbox.module.exports).post('/api/usuarios/registro').send({nombre:'Synthetic',email:'test@example.invalid',nombre_usuario:'synthetic',password:'Testing123!',tipo:'socio',dni:'12345678',experiencia:'2',direccion_residencia:'Synthetic Street',dni_foto:photo,foto_perfil:photo,...body})};}
+test('registration persists every specialty and a private optional ARCA document in one transaction',async()=>{
+ for(const fiscal of [undefined,pdf]){const h=harness(),rows=[{especialidad:'Fletes'},{especialidad:'Gas',matricula:'G123',organismo:'Gas Test'},{especialidad:'Electricidad',matricula:'E456',organismo:'Electric Test'}];
+ const r=await h.send({especialidad:'forged',especialidades_detalle:rows,...(fiscal?{documento_fiscal:fiscal}:{})});assert.equal(r.status,200);
+ const user=h.writes.find(x=>x.url.endsWith('/rpc/chamba_register')).body.p_user;assert.equal(user.especialidad,'Fletes, Gas, Electricidad');assert.equal(user.especialidades_detalle[1].matricula,'G123');assert.equal(user.especialidades_detalle[2].matricula,'E456');assert.equal(user.estado,'pendiente');assert.equal(h.uploads.length,fiscal?3:2);
+ if(fiscal){assert.match(user.documento_fiscal_path,/\.pdf$/);assert.ok(h.uploads.every(x=>x.url.includes('/identificaciones/')));}else assert.equal(user.documento_fiscal_path,undefined);
+ }
+});
+test('company requires team declaration and registers without individual license or fiscal document',async()=>{
+ const company={razon_social:'Synthetic SA',cuit:'30123456781',representante:'Test Person',cargo:'Titular',domicilio_fiscal:'Synthetic Street',autorizado:true};
+ for(const val of [false,undefined,'true']){const h=harness();assert.equal((await h.send({empresa:{...company,profesionales_matriculados:val},especialidad:'Gas'})).status,400);assert.equal(h.writes.length,0);}
+ const h=harness();assert.equal((await h.send({empresa:{...company,profesionales_matriculados:true},especialidad:'Gas',matricula:'ignored'})).status,200);
+ const u=h.writes.find(x=>x.url.endsWith('/rpc/chamba_register')).body.p_user;assert.equal(u.matricula,null);assert.equal(u.empresa.profesionales_matriculados,true);assert.ok(u.empresa.declaracion_matriculas_at);assert.equal(u.especialidades_detalle,null);assert.equal(u.estado,'pendiente');
+});

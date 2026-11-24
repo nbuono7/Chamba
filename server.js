@@ -479,18 +479,19 @@ app.patch('/api/especialidades/:id', auth, soloAdmin, async (req, res) => {
 app.get('/api/usuarios', auth, async (req, res) => {
   const tipo = req.query.tipo ? `&tipo=eq.${encodeURIComponent(req.query.tipo)}` : '';
   const propietario = req.usuario.tipo === 'admin' ? '' : `&id=eq.${encodeURIComponent(req.usuario.id)}`;
-  res.json(await sb(`usuarios?select=id,nombre,email,telefono,tipo,estado,especialidad,dni,experiencia,matricula,matricula_organismo,nombre_usuario,nombre_usuario_actualizado_at,conversion_desde_cliente,trabajos_completados,promedio_estrellas,total_calificaciones,saldo_disponible,saldo_bloqueado,empresa,created_at&order=created_at.desc${tipo}${propietario}`));
+  res.json(await sb(`usuarios?select=id,nombre,email,telefono,tipo,estado,especialidad,dni,experiencia,matricula,matricula_organismo,nombre_usuario,nombre_usuario_actualizado_at,conversion_desde_cliente,trabajos_completados,promedio_estrellas,total_calificaciones,saldo_disponible,saldo_bloqueado,empresa,especialidades_detalle,created_at&order=created_at.desc${tipo}${propietario}`));
 });
 
 // Fotos de DNI y perfil de un Socio, solo para el admin (URLs firmadas, el bucket es privado)
 app.get('/api/usuarios/:id/fotos-verificacion', auth, soloAdmin, async (req, res) => {
   try {
-    const rows = await sb(`usuarios?id=eq.${req.params.id}&select=dni_foto_path,foto_perfil_path`);
+    const rows = await sb(`usuarios?id=eq.${req.params.id}&select=dni_foto_path,foto_perfil_path,documento_fiscal_path`);
     if (!rows.length) return res.status(404).json({ error: 'Usuario no encontrado.' });
-    const { dni_foto_path, foto_perfil_path } = rows[0];
+    const { dni_foto_path, foto_perfil_path, documento_fiscal_path } = rows[0];
     const dni_foto_url = dni_foto_path ? await firmarUrl('identificaciones', dni_foto_path) : null;
     const foto_perfil_url = foto_perfil_path ? await firmarUrl('identificaciones', foto_perfil_path) : null;
-    res.json({ dni_foto_url, foto_perfil_url });
+    const documento_fiscal_url=documento_fiscal_path?await firmarUrl('identificaciones',documento_fiscal_path):null;
+    res.json({ dni_foto_url, foto_perfil_url, documento_fiscal_url });
   } catch (e) {
     console.error('❌ Error en GET fotos-verificacion:', e.message);
     res.status(500).json({ error: 'No se pudieron cargar las fotos.' });
@@ -543,13 +544,42 @@ function validarEmpresa(value,tipo) {
  return {razon_social:textValue(value.razon_social,200),cuit,representante:textValue(value.representante,100),cargo:textValue(value.cargo,100),domicilio_fiscal:textValue(value.domicilio_fiscal,300),autorizado_at:new Date().toISOString()};
 }
 
+function validarDetalleEspecialidades(value) {
+ if(!Array.isArray(value)||!value.length||value.length>10)throw Object.assign(Error('Elegí entre 1 y 10 especialidades.'),{status:400});
+ const rows=value.map(row=>{
+  if(!row||typeof row!=='object'||Array.isArray(row))throw Object.assign(Error('Especialidad inválida.'),{status:400});
+  const especialidad=textValue(row.especialidad,100);
+  if(especialidad.includes(','))throw Object.assign(Error('Elegí cada especialidad por separado.'),{status:400});
+  const exige=RUBROS_MATRICULA_OBLIGATORIA.includes(especialidad);
+  return {especialidad,matricula:exige?textValue(row.matricula,200):'',organismo:exige?textValue(row.organismo,200):''};
+ });
+ if(new Set(rows.map(r=>r.especialidad)).size!==rows.length)throw Object.assign(Error('No repitas especialidades.'),{status:400});
+ return rows;
+}
+
 app.post('/api/usuarios/registro', async (req, res) => {
   const { nombre, telefono, tipo, especialidad, dni, experiencia, matricula, matricula_organismo, mensaje_solicitud, password, nombre_usuario, direccion_residencia, direccion_trabajo, dni_foto, foto_perfil } = req.body;
   const email=typeof req.body.email==='string'?req.body.email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof nombre!=='string'||!nombre.trim()||nombre.length>100)return res.status(400).json({error:'Revisá tu nombre y email.'});
   if (!['cliente', 'socio'].includes(tipo)) return res.status(400).json({ error: 'Tipo de cuenta inválido.' });
   const empresa=validarEmpresa(req.body.empresa,tipo);
-  if(empresa && splitServices(especialidad).some(e=>RUBROS_MATRICULA_OBLIGATORIA.includes(e)))empresa.responsable_tecnico=textValue(req.body.empresa.responsable_tecnico,100);
+  if(empresa){
+    if(req.body.empresa.profesionales_matriculados!==true)return res.status(400).json({error:'Confirmá que todos tus profesionales cuentan con matrícula en los rubros exigidos.'});
+    empresa.profesionales_matriculados=true;
+    empresa.declaracion_matriculas_at=new Date().toISOString();
+  }
+  let detalle=null;
+  if(req.body.especialidades_detalle!==undefined){
+    if(tipo!=='socio'||empresa)return res.status(400).json({error:'Las matrículas individuales corresponden al registro de socio independiente.'});
+    detalle=validarDetalleEspecialidades(req.body.especialidades_detalle);
+  }
+  const especialidadFinal=detalle?detalle.map(r=>r.especialidad).join(', '):especialidad;
+  const documentoFiscal=req.body.documento_fiscal;
+  if(documentoFiscal!==undefined){
+    if(tipo!=='socio'||empresa||!documentoFiscal||typeof documentoFiscal.data!=='string')return res.status(400).json({error:'Documento fiscal inválido.'});
+    const validacion=validarArchivo(documentoFiscal.data,documentoFiscal.mime);
+    if(!validacion.ok)return res.status(400).json({error:'Constancia ARCA: '+validacion.error});
+  }
   if(empresa && !/^[0-9]{7,8}$/.test(String(dni||'').replace(/[. ]/g,'')))return res.status(400).json({error:'Ingresá el DNI de la persona responsable de la cuenta.'});
   if(empresa && (await sb(`usuarios?empresa->>cuit=eq.${empresa.cuit}&select=id`)).length)return res.status(409).json({error:'Ya hay una cuenta registrada con ese CUIT. Contactá a ChamBA para recuperar el acceso.'});
   const exists = await sb(`usuarios?email=eq.${encodeURIComponent(email)}&select=id`);
@@ -564,11 +594,11 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const usuarioExiste = await sb(`usuarios?nombre_usuario=eq.${encodeURIComponent(nombreUsuarioNormalizado)}&select=id`);
   if (usuarioExiste.length > 0) return res.status(400).json({ error: 'Ese nombre de usuario ya está en uso. Elegí otro.' });
 
-  if (tipo === 'socio' && splitServices(especialidad).some(e=>RUBROS_MATRICULA_OBLIGATORIA.includes(e)) && (!matricula || !matricula_organismo)) {
+  if (tipo === 'socio' && !empresa && !detalle && splitServices(especialidad).some(e=>RUBROS_MATRICULA_OBLIGATORIA.includes(e)) && (!matricula || !matricula_organismo)) {
     return res.status(400).json({ error: `${especialidad} exige matrícula habilitante: completá el número y el organismo que te la otorgó.` });
   }
 
-  if(tipo==='socio') await validarEspecialidades(especialidad);
+  if(tipo==='socio') await validarEspecialidades(especialidadFinal);
   // Los Socios tienen que subir foto de DNI y foto de perfil (con el rostro visible) para poder registrarse.
   // La foto de perfil no se muestra a ningún Cliente hasta que paga por el trabajo (evita discriminación por aspecto antes de esa instancia).
   if (tipo === 'socio') {
@@ -599,10 +629,10 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const estado = tipo === 'cliente' ? 'aprobado' : 'pendiente';
   const uid=crypto.randomUUID(), uploads=[];
   let writeStarted=false;
-  const user={id:uid,empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad,dni,experiencia,matricula,matricula_organismo,mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
+  const user={id:uid,empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad:especialidadFinal,especialidades_detalle:detalle,dni,experiencia,matricula:empresa?null:(detalle?detalle[0].matricula:matricula),matricula_organismo:empresa?null:(detalle?detalle[0].organismo:matricula_organismo),mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
   try {
     if(tipo==='socio') {
-      for(const [field,file] of [['dni_foto_path',dni_foto],['foto_perfil_path',foto_perfil]]) {
+      for(const [field,file] of [['dni_foto_path',dni_foto],['foto_perfil_path',foto_perfil],...(documentoFiscal?[['documento_fiscal_path',documentoFiscal]]:[])]) {
         const path=`${uid}/${field}_${crypto.randomUUID()}.${file.mime.split('/')[1].replace('jpeg','jpg')}`;
         uploads.push(path);await subirArchivo('identificaciones',path,file.data,file.mime);user[field]=path;
       }

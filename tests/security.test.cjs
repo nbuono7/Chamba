@@ -125,7 +125,7 @@ test('admin password and challenge-bound email code produce a short-lived verifi
 });
 
 test('company registration rejects forged roles, malformed CUIT and missing authorization before writes',async()=>{
- const base={nombre:'Empresa Test',email:'company@example.invalid',tipo:'socio',dni:'12345678',empresa:{razon_social:'Empresa Test SA',cuit:'30-12345678-1',representante:'Ana Test',cargo:'Titular',domicilio_fiscal:'Calle Test 123',autorizado:true}};
+ const base={nombre:'Empresa Test',email:'company@example.invalid',tipo:'socio',dni:'12345678',empresa:{razon_social:'Empresa Test SA',cuit:'30-12345678-1',representante:'Ana Test',cargo:'Titular',domicilio_fiscal:'Calle Test 123',autorizado:true,profesionales_matriculados:true}};
  for(const change of [{tipo:'cliente'},{empresa:{...base.empresa,cuit:'123'}},{empresa:{...base.empresa,autorizado:false}},{empresa:[]},{dni:''}]){
   const h=harness();const r=await h.request('post','/api/usuarios/registro',null,{...base,...change});assert.equal(r.status,400);assert.equal(h.calls.length,0);
  }
@@ -133,4 +133,20 @@ test('company registration rejects forged roles, malformed CUIT and missing auth
 });
 test('company identity cannot be rewritten through profile editing',async()=>{
  const h=harness();assert.equal((await h.request('patch','/api/usuarios/'+partner.id,partner,{empresa:{cuit:'forged'}})).status,403);assert.equal(h.calls.length,0);
+});
+test('registration rejects invalid per-specialty licenses and fiscal documents before database access',async()=>{
+ const base={nombre:'Test',email:'test@example.invalid',tipo:'socio'};
+ for(const patch of [
+  {especialidades_detalle:[]},
+  {especialidades_detalle:[{especialidad:'Gas'}]},
+  {especialidades_detalle:[{especialidad:'Fletes'},{especialidad:'Fletes'}]},
+  {especialidades_detalle:[{especialidad:'Gas, Electricidad',matricula:'123',organismo:'Test'}]},
+  {tipo:'cliente',especialidades_detalle:[{especialidad:'Fletes'}]},
+  {documento_fiscal:{data:'bm90IGEgcGRm',mime:'application/pdf'}},
+  {tipo:'cliente',documento_fiscal:{data:'JVBERi0=',mime:'application/pdf'}}
+ ]){const h=harness();assert.equal((await h.request('post','/api/usuarios/registro',null,{...base,...patch})).status,400);assert.equal(h.calls.length,0);}
+});
+test('private registration documents are admin-only and cannot be overwritten in profile',async()=>{
+ for(const user of [client,partner,stranger]){const h=harness();assert.equal((await h.request('get','/api/usuarios/'+partner.id+'/fotos-verificacion',user)).status,403);assert.equal(h.calls.length,0);}
+ for(const field of ['documento_fiscal_path','especialidades_detalle']){const h=harness();assert.equal((await h.request('patch','/api/usuarios/'+partner.id,partner,{[field]:'forged'})).status,403);}
 });

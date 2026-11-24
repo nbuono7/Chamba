@@ -16,18 +16,40 @@ const RUBROS_MATRICULA_OBLIGATORIA = {
 function campoPrestador(id) { return document.getElementById((esEmpresa ? 'empresa-' : '') + id); }
 
 function onCambioEspecialidad() {
-  const especialidad = campoPrestador('f-especialidad').value;
-  const bloque = campoPrestador('bloque-matricula-obligatoria');
-  const texto = campoPrestador('matricula-obligatoria-texto');
-  const hint = campoPrestador('f-matricula-hint');
-  if (RUBROS_MATRICULA_OBLIGATORIA[especialidad]) {
-    bloque.style.display = 'block';
-    texto.textContent = RUBROS_MATRICULA_OBLIGATORIA[especialidad];
-    hint.textContent = 'Este rubro exige matrícula — completá también el organismo que te la otorgó abajo.';
-  } else {
-    bloque.style.display = 'none';
-    hint.textContent = 'Si no tenés, dejalo vacío';
+  if(esEmpresa)return;
+  const exige=!!RUBROS_MATRICULA_OBLIGATORIA[document.getElementById('f-especialidad').value];
+  document.getElementById('matricula-principal').hidden=!exige;
+  document.getElementById('bloque-matricula-obligatoria').hidden=!exige;
+}
+let siguienteEspecialidad=0;
+function agregarEspecialidad() {
+  const contenedor=document.getElementById('otras-especialidades');
+  if(contenedor.children.length>=9)return showError('Podés agregar hasta 10 especialidades.');
+  const id='especialidad-extra-'+(++siguienteEspecialidad),fila=document.createElement('div');
+  fila.className='especialidad-extra';
+  const campo=(nombre,texto,tipo='input')=>{
+    const grupo=document.createElement('div');grupo.className='form-group';
+    const label=document.createElement('label');label.htmlFor=id+'-'+nombre;label.textContent=texto;
+    const input=document.createElement(tipo);input.id=label.htmlFor;input.dataset.campo=nombre;
+    grupo.append(label,input);fila.append(grupo);return input;
+  };
+  const select=campo('especialidad','Otra especialidad *','select');
+  select.replaceChildren(...[...document.getElementById('f-especialidad').options].map(o=>o.cloneNode(true)));
+  const matricula=campo('matricula','Número de matrícula *'),organismo=campo('organismo','Organismo de la matrícula *');
+  const actualizar=()=>{const exige=!!RUBROS_MATRICULA_OBLIGATORIA[select.value];matricula.parentElement.hidden=!exige;organismo.parentElement.hidden=!exige;};
+  select.addEventListener('change',actualizar);actualizar();
+  const quitar=document.createElement('button');quitar.type='button';quitar.textContent='Quitar especialidad';quitar.addEventListener('click',()=>fila.remove());fila.append(quitar);contenedor.append(fila);
+}
+function especialidadesDelSocio() {
+  const rows=[{especialidad:document.getElementById('f-especialidad').value,matricula:document.getElementById('f-matricula').value.trim(),organismo:document.getElementById('f-matricula-organismo').value.trim()},
+   ...[...document.querySelectorAll('.especialidad-extra')].map(row=>Object.fromEntries([...row.querySelectorAll('[data-campo]')].map(el=>[el.dataset.campo,el.value.trim()])))];
+  if(rows.some(r=>!r.especialidad))throw Error('Elegí cada especialidad o quitá la fila vacía.');
+  if(new Set(rows.map(r=>r.especialidad)).size!==rows.length)throw Error('No repitas especialidades.');
+  for(const row of rows){
+    if(RUBROS_MATRICULA_OBLIGATORIA[row.especialidad]) {if(!row.matricula||!row.organismo)throw Error('Completá la matrícula y el organismo de '+row.especialidad+'.');}
+    else {row.matricula='';row.organismo='';}
   }
+  return rows;
 }
 
 function selectTipo(tipo) {
@@ -162,18 +184,19 @@ async function registrar() {
   if(esEmpresa){
     body.empresa={razon_social:document.getElementById('f-razon-social').value.trim(),cuit:document.getElementById('f-cuit').value.trim(),domicilio_fiscal:document.getElementById('f-domicilio-fiscal').value.trim(),representante:document.getElementById('f-representante').value.trim(),cargo:document.getElementById('f-cargo').value.trim(),autorizado:document.getElementById('f-empresa-autorizado').checked};
     if(Object.values(body.empresa).some(v=>!v))return showError('Completá los datos de la empresa y confirmá tu autorización.');
-    body.empresa.responsable_tecnico=document.getElementById('f-responsable-tecnico').value.trim();
-    if(RUBROS_MATRICULA_OBLIGATORIA[campoPrestador('f-especialidad').value]&&!body.empresa.responsable_tecnico)return showError('Indicá quién es el titular de la matrícula habilitante.');
+    body.empresa.profesionales_matriculados=document.getElementById('f-empresa-matriculados').checked;
+    if(!body.empresa.profesionales_matriculados)return showError('Confirmá la declaración sobre las matrículas de tu equipo.');
   }
   if (tipoSeleccionado === 'socio') {
     const dni = campoPrestador('f-dni').value.trim();
-    const especialidad = campoPrestador('f-especialidad').value;
+    let especialidad = campoPrestador('f-especialidad').value;
+    if(!esEmpresa){try{body.especialidades_detalle=especialidadesDelSocio();especialidad=body.especialidades_detalle.map(r=>r.especialidad).join(', ');}catch(e){return showError(e.message);}}
     const experiencia = campoPrestador('f-experiencia').value.trim();
-    const matricula = campoPrestador('f-matricula').value.trim();
-    const matricula_organismo = campoPrestador('f-matricula-organismo').value.trim();
+    const matricula = esEmpresa?'':campoPrestador('f-matricula').value.trim();
+    const matricula_organismo = esEmpresa?'':campoPrestador('f-matricula-organismo').value.trim();
     const direccion_trabajo = campoPrestador('f-direccion-trabajo').value.trim();
     if (!dni || !especialidad || !experiencia) return showError(esEmpresa?'Completá los datos obligatorios de servicios y documentación de la empresa.':'Completá todos los campos obligatorios para socios.');
-    if (RUBROS_MATRICULA_OBLIGATORIA[especialidad] && (!matricula || !matricula_organismo)) {
+    if (!esEmpresa && RUBROS_MATRICULA_OBLIGATORIA[especialidad] && (!matricula || !matricula_organismo)) {
       return showError(`${especialidad} exige matrícula habilitante: completá el número y el organismo que te la otorgó.`);
     }
 
@@ -199,6 +222,13 @@ async function registrar() {
     }
 
     Object.assign(body, { dni, especialidad, experiencia, matricula, matricula_organismo, direccion_trabajo, dni_foto, foto_perfil });
+    if(!esEmpresa){
+      const archivo=document.getElementById('f-documento-fiscal').files[0];
+      if(archivo){
+        if(!['application/pdf',...TIPOS_PERMITIDOS].includes(archivo.type)||archivo.size>TAMANO_MAX)return showError('Documento fiscal: subí un PDF o imagen de hasta 8 MB.');
+        try{const data=await leerArchivoComoDataURL(archivo);body.documento_fiscal={data:data.split(',')[1],mime:archivo.type};}catch(e){return showError('No pudimos leer el documento fiscal.');}
+      }
+    }
   }
 
   btn.disabled = true;
@@ -353,3 +383,5 @@ document.getElementById('tipo-empresa').addEventListener('click',()=>selectTipo(
 if(new URLSearchParams(window.location.search).get('tipo')==='empresa')selectTipo('empresa');
 
 document.querySelector('#empresa-servicios .address-search').addEventListener('click',()=>onBuscarDireccion(document.getElementById('empresa-f-direccion-trabajo'),'empresa-f-direccion-trabajo-sugerencias'));
+
+document.getElementById('agregar-especialidad').addEventListener('click',agregarEspecialidad);

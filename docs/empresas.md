@@ -4,7 +4,7 @@ La empresa usa una cuenta de tipo socio con datos empresariales separados. El no
 
 Los formularios de socio independiente y empresa son mutuamente excluyentes: el inactivo queda oculto y deshabilitado, y el envío lee únicamente los campos de la opción elegida. No se exige un alta individual adicional a la empresa.
 
-Registro: /registro?tipo=empresa, también disponible desde el botón «¿Sos empresa? Registrate acá». Pide razón social, CUIT con dígito verificador, domicilio fiscal, responsable y cargo, declaración de representación, DNI privado del responsable y logo. Mantiene dirección operativa, servicio, experiencia y matrícula. Si el rubro exige matrícula, identifica al profesional titular; corresponde a la empresa asignar personal habilitado.
+Registro: /registro?tipo=empresa, también disponible desde el botón «¿Sos empresa? Registrate acá». Pide razón social, CUIT con dígito verificador, domicilio fiscal, responsable y cargo, declaración de representación, DNI privado del responsable y logo. Mantiene dirección operativa, servicio y experiencia. No pide matrícula ni titular individual: exige declarar «Todos mis profesionales cuentan con matrícula en los rubros exigidos», con fecha registrada. Esta declaración no constituye verificación automática.
 
 La solicitud queda pendiente y requiere confirmación de email y aprobación administrativa. El formato de CUIT no acredita inscripción fiscal ni representación. Administración debe verificar razón social/CUIT, autorización del responsable y habilitaciones, solicitando la documentación pertinente antes de aprobar. Los datos empresariales privados aparecen únicamente en la cuenta propia y administración; las ofertas exponen solo una etiqueta Empresa. No se permite cambiar la identidad empresarial desde la edición de perfil. Un índice único evita múltiples cuentas empresariales con el mismo CUIT.
 
@@ -12,4 +12,8 @@ Los pagos siguen simulados. Custodia, comisión, códigos, reclamos, sanciones y
 
 Migración aditiva company_accounts: columna nullable usuarios.empresa, validación de estructura, índice único y ampliación de chamba_register. Compatible con cuentas existentes y el servidor anterior; no requiere pausa de escrituras.
 
-Validación: npm run build (80 pruebas), incluyendo selección del formulario, CUIT inválido/duplicado, autorización, restricción de cambios de identidad, registro transaccional y liquidación al saldo de la empresa.
+Validación: npm run build, incluyendo selección del formulario, CUIT inválido/duplicado, autorización, restricción de cambios de identidad, registro transaccional y liquidación al saldo de la empresa.
+
+El socio independiente puede agregar hasta 10 especialidades, con matrícula y organismo por rubro cuando el registro los exige. Puede adjuntar una constancia de inscripción en ARCA opcional (PDF/JPG/PNG/WEBP, hasta 8 MB), almacenada en identificaciones privado. Administración → Usuarios → Socios → Ver muestra las matrículas y un enlace temporal a la constancia. El dashboard también ofrece Revisar para pendientes.
+
+La migración registration_documents_specialties agrega especialidades_detalle y documento_fiscal_path, manteniendo compatibilidad con cuentas previas. El archivo se guarda con los demás documentos en el registro transaccional y conserva el mecanismo de recuperación ante respuestas de escritura perdidas.

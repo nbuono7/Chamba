@@ -102,3 +102,17 @@ for(const name of ['panel-cliente','panel-socio','admin'])test(name+' renders po
   }
  }finally{h.close();}
 });
+test('admin can review each license, private ARCA document and company declaration before approval',async()=>{
+ const companyId='22222222-2222-4222-8222-222222222222';
+ const h=await page('admin',{respond(url,opts,fallback){
+  if(url.includes('/fotos-verificacion'))return {documento_fiscal_url:'https://example.invalid/private-arca.pdf'};
+  if(url.endsWith('/api/usuarios'))return [
+   {id:uuid,nombre:'Socio test',tipo:'socio',estado:'pendiente',especialidad:'Gas, Electricidad',especialidades_detalle:[{especialidad:'Gas',matricula:'G-123',organismo:'Gas Test'},{especialidad:'Electricidad',matricula:'E-456',organismo:'Electric Test'}]},
+   {id:companyId,nombre:'Empresa test',tipo:'socio',estado:'pendiente',empresa:{razon_social:'Empresa Test SA',cuit:'30123456781',representante:'Ana Test',cargo:'Titular',profesionales_matriculados:true,declaracion_matriculas_at:'2026-11-23T12:00:00Z'}}];
+  return fallback;
+ }});
+ try{
+  await h.w.verUsuario(uuid);let modal=h.w.document.getElementById('modal-usuario-content');assert.match(modal.textContent,/G-123/);assert.match(modal.textContent,/E-456/);assert.match(modal.textContent,/Aprobar/);assert.match(modal.textContent,/Rechazar/);assert.equal(modal.querySelector('a[href="https://example.invalid/private-arca.pdf"]').textContent,'Ver constancia de inscripción en ARCA');
+  await h.w.verUsuario(companyId);modal=h.w.document.getElementById('modal-usuario-content');assert.match(modal.textContent,/todos sus profesionales cuentan con matrícula/);assert.equal(h.w.document.getElementById('modal-usuario-title').textContent,'Empresa');assert.equal(modal.querySelector('a[href="https://example.invalid/private-arca.pdf"]'),null);assert.deepEqual(h.errors,[]);
+ }finally{h.close();}
+});

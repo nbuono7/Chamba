@@ -1,10 +1,8 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ChamBA — Registrarse</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Sora:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -56,6 +54,9 @@
       color: var(--text); background: #fff; transition: border-color 0.15s;
     }
     .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--teal); }
+    .form-group input[type="checkbox"] { width: auto; margin: 0 8px 0 0; }
+    .especialidad-extra { border-top: 1px solid var(--border); margin: 16px 0; padding-top: 16px; }
+    .especialidad-extra button { border: 0; background: none; color: var(--text-soft); cursor: pointer; padding: 0 0 8px; font: inherit; font-size: 13px; }
     .form-group textarea { resize: none; line-height: 1.5; }
     .form-group .hint { font-size: 12px; color: var(--text-soft); margin-top: 4px; }
     .chip-sugerencia {
@@ -175,7 +176,7 @@
     <div id="verificar-box" style="display:none">
       <div class="form-group">
         <label for="verif-codigo">Te mandamos un código a <strong id="verif-email-destino"></strong></label>
-        <input type="text" id="verif-codigo" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" data-event-2=""/>
+        <input type="text" id="verif-codigo" placeholder="Código de 6 dígitos" maxlength="6" inputmode="numeric" data-event-2="">
       </div>
       <div class="error-box" role="alert" id="verif-error-box"></div>
       <button class="btn-submit" id="btn-verif" data-event-3="">Confirmar</button>
@@ -186,23 +187,23 @@
     </div>
 
     <div id="form-content">
-      <section id="empresa-fields" hidden>
+      <section id="empresa-fields" hidden="">
         <div class="form-section">Datos de la empresa</div>
-        <p>El cliente contrata y conversa con tu empresa. Ustedes organizan su equipo y reciben el saldo en una única cuenta. Los pagos siguen siendo simulados.</p>
-        <div class="form-group"><label for="f-razon-social">Razón social *</label><input id="f-razon-social" maxlength="200" placeholder="Razón social registrada" /></div>
-        <div class="form-group"><label for="f-cuit">CUIT *</label><input id="f-cuit" maxlength="13" inputmode="numeric" placeholder="30-12345678-9" /></div>
-        <div class="form-group"><label for="f-domicilio-fiscal">Domicilio fiscal *</label><input id="f-domicilio-fiscal" maxlength="300" /></div>
-        <div class="form-group"><label for="f-representante">Nombre completo del responsable de la cuenta *</label><input id="f-representante" maxlength="100" /></div>
-        <div class="form-group"><label for="f-cargo">Cargo o vínculo con la empresa *</label><input id="f-cargo" maxlength="100" placeholder="Titular, representante autorizado…" /></div>
-        <div class="form-group"><label for="f-responsable-tecnico">Profesional titular de la matrícula (si el rubro la exige)</label><input id="f-responsable-tecnico" maxlength="100" /><p class="hint">Informá abajo su número de matrícula y organismo. La empresa debe asignar personal habilitado para cada trabajo.</p></div>
-        <p>Administración revisará la identidad, el CUIT y la representación antes de aprobar la cuenta; puede solicitar documentación adicional. Los datos del representante no se muestran al cliente.</p>
-        <label><input type="checkbox" id="f-empresa-autorizado" /> Estoy autorizado a administrar esta cuenta en nombre de la empresa.</label>
+
+        <div class="form-group"><label for="f-razon-social">Razón social *</label><input id="f-razon-social" maxlength="200" placeholder="Razón social registrada"></div>
+        <div class="form-group"><label for="f-cuit">CUIT *</label><input id="f-cuit" maxlength="13" inputmode="numeric" placeholder="30-12345678-9"></div>
+        <div class="form-group"><label for="f-domicilio-fiscal">Domicilio fiscal *</label><input id="f-domicilio-fiscal" maxlength="300"></div>
+        <div class="form-group"><label for="f-representante">Nombre completo del responsable de la cuenta *</label><input id="f-representante" maxlength="100"></div>
+        <div class="form-group"><label for="f-cargo">Cargo o vínculo con la empresa *</label><input id="f-cargo" maxlength="100" placeholder="Titular, representante autorizado…"></div>
+
+
+        <label><input type="checkbox" id="f-empresa-autorizado"> Estoy autorizado a administrar esta cuenta en nombre de la empresa.</label>
       <div id="empresa-servicios">
         <div class="form-section">Servicios y documentación de la empresa</div>
         <div class="form-row">
           <div class="form-group">
             <label for="empresa-f-dni">DNI del responsable <span class="required">*</span></label>
-            <input type="text" id="empresa-f-dni" placeholder="28.445.123" />
+            <input type="text" id="empresa-f-dni" placeholder="28.445.123">
           </div>
           <div class="form-group">
             <label for="empresa-f-especialidad">Especialidad <span class="required">*</span></label>
@@ -212,42 +213,31 @@
         <div class="form-row">
           <div class="form-group">
             <label for="empresa-f-experiencia">Experiencia de la empresa <span class="required">*</span></label>
-            <input type="text" id="empresa-f-experiencia" placeholder="Ej: 8 años" />
+            <input type="text" id="empresa-f-experiencia" placeholder="Ej: 8 años">
           </div>
-          <div class="form-group">
-            <label for="empresa-f-matricula">Matrícula del profesional habilitado</label>
-            <input type="text" id="empresa-f-matricula" placeholder="Ej: MAT-PLO-1234" />
-            <div class="hint" id="empresa-f-matricula-hint">Si no tenés, dejalo vacío</div>
-          </div>
+
         </div>
-        <div class="form-group" id="empresa-bloque-matricula-obligatoria" style="display:none;background:#eef4ff;border:1px solid #93c5fd;border-radius:8px;padding:14px">
-          <div style="font-size:13.5px;font-weight:600;color:#1e40af;margin-bottom:6px">🎓 Este rubro exige matrícula habilitante</div>
-          <div id="empresa-matricula-obligatoria-texto" style="font-size:13px;color:#1e40af;margin-bottom:10px"></div>
-          <label for="empresa-f-matricula-organismo">Organismo que otorgó la matrícula <span class="required">*</span></label>
-          <input type="text" id="empresa-f-matricula-organismo" placeholder="Ej: MetroGAS, AGC, Colegio de..."/>
-        </div>
+
         <div class="form-group" style="position:relative">
-          <label for="empresa-f-direccion-trabajo">Zona de cobertura de la empresa</label>
-          <input type="text" id="empresa-f-direccion-trabajo" placeholder="Ej: Barrio Palihue, Bahía Blanca" autocomplete="off"/><button type="button" class="address-search">Buscar dirección</button><small class="address-hint">Buscá calle, número y ciudad. No incluyas nombres ni datos privados. © OpenStreetMap</small>
+          <label for="empresa-f-direccion-trabajo">Zona de cobertura (opcional)</label>
+          <input type="text" id="empresa-f-direccion-trabajo" placeholder="Ej: Barrio Palihue, Bahía Blanca" autocomplete="off"><button type="button" class="address-search">Buscar dirección</button><small class="address-hint">© OpenStreetMap</small>
           <div id="empresa-f-direccion-trabajo-sugerencias" class="sugerencias-box"></div>
-          <div class="hint">Opcional: si no indicás otra zona, usamos el domicilio operativo.</div>
+
         </div>
-        <div class="form-group" style="background:#fef3e2;border:1px solid #fbbf24;border-radius:8px;padding:12px;font-size:13px;color:#854f0b">
-          ⏳ <strong>Revisamos tu solicitud</strong> — Una vez que te registres, nuestro equipo va a revisar tu perfil y te avisamos por email si fue aprobado. Esto puede tardar hasta 48hs.
-        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="empresa-f-dni-foto">DNI del responsable (frente) <span class="required">*</span></label>
-            <input type="file" id="empresa-f-dni-foto" accept="image/jpeg,image/png,image/webp"/><p class="address-hint">El DNI acredita la identidad de quien administra la cuenta empresarial. Solo lo ve administración.</p>
-            <div class="hint">Solo la ve nuestro equipo, para verificar tu identidad. Nunca se muestra públicamente.</div>
+            <input type="file" id="empresa-f-dni-foto" accept="image/jpeg,image/png,image/webp">
+
           </div>
           <div class="form-group">
             <label for="empresa-f-foto-perfil">Logo de la empresa <span class="required">*</span></label>
-            <input type="file" id="empresa-f-foto-perfil" accept="image/jpeg,image/png,image/webp"/>
-            <div class="hint">El logo se muestra al cliente después de confirmar el trabajo.</div>
+            <input type="file" id="empresa-f-foto-perfil" accept="image/jpeg,image/png,image/webp">
+
           </div>
         </div>
-      </div>
+      <div class="form-group"><label><input type="checkbox" id="f-empresa-matriculados"> Todos mis profesionales cuentan con matrícula en los rubros exigidos *</label></div></div>
 
       </section>
       <!-- DATOS PERSONALES -->
@@ -255,31 +245,31 @@
       <div class="form-row">
         <div class="form-group">
           <label for="f-nombre">Nombre completo <span class="required">*</span></label>
-          <input type="text" id="f-nombre" placeholder="Juan García" />
+          <input type="text" id="f-nombre" placeholder="Juan García">
         </div>
         <div class="form-group">
           <label for="f-telefono">Teléfono <span class="required">*</span></label>
-          <input type="tel" id="f-telefono" placeholder="11 5544 3322" />
+          <input type="tel" id="f-telefono" placeholder="11 5544 3322">
         </div>
       </div>
       <div class="form-group">
         <label for="f-email">Email <span class="required">*</span></label>
-        <input type="email" id="f-email" placeholder="juan@gmail.com" />
+        <input type="email" id="f-email" placeholder="juan@gmail.com">
       </div>
       <div class="form-group">
         <label for="f-usuario">Nombre de usuario <span class="required">*</span></label>
-        <input type="text" id="f-usuario" placeholder="juan_garcia" data-event-5="" autocapitalize="off" autocorrect="off" />
+        <input type="text" id="f-usuario" placeholder="juan_garcia" data-event-5="" autocapitalize="off" autocorrect="off">
         <div class="hint" id="usuario-estado">3 a 20 caracteres: minúsculas, números y guion bajo (_), sin espacios ni acentos.</div>
         <div id="usuario-sugerencias" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
       </div>
       <div class="form-row">
         <div class="form-group">
           <label for="f-password">Contraseña <span class="required">*</span></label>
-          <input type="password" id="f-password" placeholder="Más de 6 caracteres" data-event-6="" />
+          <input type="password" id="f-password" placeholder="Más de 6 caracteres" data-event-6="">
         </div>
         <div class="form-group">
           <label for="f-password2">Repetir contraseña <span class="required">*</span></label>
-          <input type="password" id="f-password2" placeholder="Repetí tu contraseña" />
+          <input type="password" id="f-password2" placeholder="Repetí tu contraseña">
         </div>
       </div>
       <ul id="req-list-registro" style="list-style:none;margin:-8px 0 14px;display:flex;flex-wrap:wrap;gap:4px 14px">
@@ -291,9 +281,9 @@
 
       <div class="form-group" style="position:relative">
         <label for="f-direccion">Dirección donde vivís <span class="required">*</span></label>
-        <input type="text" id="f-direccion" placeholder="Ej: Alsina 450, Bahía Blanca" autocomplete="off" data-event-7=""/><button type="button" class="address-search" data-event-8="">Buscar dirección</button><small class="address-hint">Buscá calle, número y ciudad. No incluyas nombres ni datos privados. © OpenStreetMap</small>
+        <input type="text" id="f-direccion" placeholder="Ej: Alsina 450, Bahía Blanca" autocomplete="off" data-event-7=""><button type="button" class="address-search" data-event-8="">Buscar dirección</button><small class="address-hint">© OpenStreetMap</small>
         <div id="f-direccion-sugerencias" class="sugerencias-box"></div>
-        <div class="hint">La usamos para mostrarte trabajos y socios cercanos a vos.</div>
+
       </div>
 
       <!-- CAMPOS SOCIO -->
@@ -302,7 +292,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="f-dni">DNI <span class="required">*</span></label>
-            <input type="text" id="f-dni" placeholder="28.445.123" />
+            <input type="text" id="f-dni" placeholder="28.445.123">
           </div>
           <div class="form-group">
             <label for="f-especialidad">Especialidad <span class="required">*</span></label>
@@ -312,45 +302,42 @@
         <div class="form-row">
           <div class="form-group">
             <label for="f-experiencia">Años de experiencia <span class="required">*</span></label>
-            <input type="text" id="f-experiencia" placeholder="Ej: 8 años" />
+            <input type="text" id="f-experiencia" placeholder="Ej: 8 años">
           </div>
-          <div class="form-group">
-            <label for="f-matricula">Número de matrícula</label>
-            <input type="text" id="f-matricula" placeholder="Ej: MAT-PLO-1234" />
-            <div class="hint" id="f-matricula-hint">Si no tenés, dejalo vacío</div>
+          <div class="form-group" id="matricula-principal" hidden="">
+            <label for="f-matricula">Número de matrícula *</label>
+            <input type="text" id="f-matricula" placeholder="Ej: MAT-PLO-1234">
+
           </div>
         </div>
-        <div class="form-group" id="bloque-matricula-obligatoria" style="display:none;background:#eef4ff;border:1px solid #93c5fd;border-radius:8px;padding:14px">
-          <div style="font-size:13.5px;font-weight:600;color:#1e40af;margin-bottom:6px">🎓 Este rubro exige matrícula habilitante</div>
-          <div id="matricula-obligatoria-texto" style="font-size:13px;color:#1e40af;margin-bottom:10px"></div>
-          <label for="f-matricula-organismo">¿Qué organismo te la otorgó? <span class="required">*</span></label>
-          <input type="text" id="f-matricula-organismo" placeholder="Ej: MetroGAS, AGC, Colegio de..."/>
-        </div>
+        <div class="form-group" id="bloque-matricula-obligatoria" hidden="">
+
+
+          <label for="f-matricula-organismo">Organismo de la matrícula *</label>
+          <input type="text" id="f-matricula-organismo" placeholder="Ej: MetroGAS, AGC, Colegio de...">
+        </div><div id="otras-especialidades"></div><button type="button" id="agregar-especialidad" class="address-search">+ Agregar otra especialidad</button>
         <div class="form-group" style="position:relative">
-          <label for="f-direccion-trabajo">Zona donde trabajás</label>
-          <input type="text" id="f-direccion-trabajo" placeholder="Ej: Barrio Palihue, Bahía Blanca" autocomplete="off" data-event-10=""/><button type="button" class="address-search" data-event-11="">Buscar dirección</button><small class="address-hint">Buscá calle, número y ciudad. No incluyas nombres ni datos privados. © OpenStreetMap</small>
+          <label for="f-direccion-trabajo">Zona de trabajo (opcional)</label>
+          <input type="text" id="f-direccion-trabajo" placeholder="Ej: Barrio Palihue, Bahía Blanca" autocomplete="off" data-event-10=""><button type="button" class="address-search" data-event-11="">Buscar dirección</button><small class="address-hint">© OpenStreetMap</small>
           <div id="f-direccion-trabajo-sugerencias" class="sugerencias-box"></div>
-          <div class="hint">Completalo solo si es distinta a donde vivís. Si la dejás vacía, usamos la misma dirección.</div>
+
         </div>
-        <div class="form-group" style="background:#fef3e2;border:1px solid #fbbf24;border-radius:8px;padding:12px;font-size:13px;color:#854f0b">
-          ⏳ <strong>Revisamos tu solicitud</strong> — Una vez que te registres, nuestro equipo va a revisar tu perfil y te avisamos por email si fue aprobado. Esto puede tardar hasta 48hs.
-        </div>
+
         <div class="form-row">
           <div class="form-group">
             <label for="f-dni-foto">Foto de tu DNI (frente) <span class="required">*</span></label>
-            <input type="file" id="f-dni-foto" accept="image/jpeg,image/png,image/webp"/><p class="address-hint">Tu DNI se usa para revisar tu solicitud y solo lo ve administración. La foto de perfil se comparte con el cliente cuando confirma el trabajo. No subas documentos de otras personas.</p>
-            <div class="hint">Solo la ve nuestro equipo, para verificar tu identidad. Nunca se muestra públicamente.</div>
+            <input type="file" id="f-dni-foto" accept="image/jpeg,image/png,image/webp">
+
           </div>
           <div class="form-group">
             <label for="f-foto-perfil">Foto de perfil (con tu cara) <span class="required">*</span></label>
-            <input type="file" id="f-foto-perfil" accept="image/jpeg,image/png,image/webp"/>
-            <div class="hint">Solo se la mostramos al Cliente después de que paga por el trabajo — así elige en base a tu experiencia y calificaciones, no a tu aspecto. Sacala con fondo claro y buena luz, que se te vea bien la cara.</div>
+            <input type="file" id="f-foto-perfil" accept="image/jpeg,image/png,image/webp">
+
           </div>
         </div>
-      </div>
+      <div class="form-group"><label for="f-documento-fiscal">Constancia de inscripción en ARCA (opcional)</label><input type="file" id="f-documento-fiscal" accept="application/pdf,image/jpeg,image/png,image/webp"></div></div>
 
-      <!-- CONTRASEÑA -->
-      <div class="form-section">Seguridad</div>
+
 
       <button class="btn-submit" id="btn-submit" data-event-12="">Crear cuenta</button>
       <div class="link-login">¿Ya tenés cuenta? <a href="/login.html">Ingresá acá</a></div>
@@ -358,8 +345,9 @@
   </div>
 </div>
 
-<script src="/assets/pages/registro-0.js" defer></script>
-<script src="/assets/pages/registro-events.js" defer></script>
-</body>
-</html>
+<script src="/assets/pages/registro-0.js" defer=""></script>
+<script src="/assets/pages/registro-events.js" defer=""></script>
 
+
+
+</body></html>

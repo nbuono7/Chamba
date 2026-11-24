@@ -313,7 +313,7 @@ async function eliminarPedidoAdmin(id) {
 async function verUsuario(id) {
   const u = usuarios.find(x => x.id === id);
   if (!u) return;
-  document.getElementById('modal-usuario-title').textContent = u.tipo === 'cliente' ? 'Cliente' : 'Socio';
+  document.getElementById('modal-usuario-title').textContent = u.tipo === 'cliente' ? 'Cliente' : (u.empresa?'Empresa':'Socio independiente');
 
   let fotosHtml = '';
   if (u.tipo === 'socio') {
@@ -327,10 +327,10 @@ async function verUsuario(id) {
     ${u.tipo === 'socio' ? `
     <hr class="modal-divider">
     <div class="modal-field"><label>Especialidad</label><div class="val">${Chamba.escape(u.especialidad||'—')}</div></div>
-    ${u.empresa ? `<div class="modal-field"><label>Empresa · razón social</label><div class="val">${Chamba.escape(u.empresa.razon_social)}</div></div><div class="modal-field"><label>CUIT</label><div class="val">${Chamba.escape(u.empresa.cuit)}</div></div><div class="modal-field"><label>Domicilio fiscal</label><div class="val">${Chamba.escape(u.empresa.domicilio_fiscal)}</div></div><div class="modal-field"><label>Responsable y cargo</label><div class="val">${Chamba.escape(u.empresa.representante)} · ${Chamba.escape(u.empresa.cargo)}</div></div><div class="modal-field"><label>Titular de matrícula</label><div class="val">${Chamba.escape(u.empresa.responsable_tecnico||'No aplica')}</div></div><p>Antes de aprobar: verificar CUIT, razón social, representación y habilitaciones del personal que prestará el servicio. La declaración del solicitante no acredita por sí sola estos datos.</p>` : ''}
+    ${u.empresa ? `<div class="modal-field"><label>Empresa · razón social</label><div class="val">${Chamba.escape(u.empresa.razon_social)}</div></div><div class="modal-field"><label>CUIT</label><div class="val">${Chamba.escape(u.empresa.cuit)}</div></div><div class="modal-field"><label>Domicilio fiscal</label><div class="val">${Chamba.escape(u.empresa.domicilio_fiscal)}</div></div><div class="modal-field"><label>Responsable y cargo</label><div class="val">${Chamba.escape(u.empresa.representante)} · ${Chamba.escape(u.empresa.cargo)}</div></div><div class="modal-field"><label>Declaración de matrículas</label><div class="val">${u.empresa.profesionales_matriculados===true?'Declara que todos sus profesionales cuentan con matrícula en los rubros exigidos.':'Sin declaración registrada (cuenta anterior).'}${u.empresa.declaracion_matriculas_at?' · '+Chamba.escape(fmtDate(u.empresa.declaracion_matriculas_at)):''}</div></div><p>Antes de aprobar: verificar CUIT, razón social, representación y habilitaciones del personal que prestará el servicio. La declaración del solicitante no acredita por sí sola estos datos.</p>` : ''}
     <div class="modal-field"><label>${u.empresa?'DNI del responsable':'DNI'}</label><div class="val">${Chamba.escape(u.dni||'—')}</div></div>
     <div class="modal-field"><label>Experiencia</label><div class="val">${Chamba.escape(u.experiencia||'—')}</div></div>
-    <div class="modal-field"><label>Matrícula</label><div class="val">${Chamba.escape(u.matricula||'—')}${Chamba.escape(u.matricula_organismo ? ' · '+u.matricula_organismo : '')}</div></div>
+    ${!u.empresa ? (Array.isArray(u.especialidades_detalle) ? u.especialidades_detalle.map(e=>`<div class="modal-field"><label>${Chamba.escape(e.especialidad)}</label><div class="val">${e.matricula?'Matrícula: '+Chamba.escape(e.matricula)+' · '+Chamba.escape(e.organismo):'Sin matrícula requerida en el registro'}</div></div>`).join('') : `<div class="modal-field"><label>Matrícula</label><div class="val">${Chamba.escape(u.matricula||'—')}${Chamba.escape(u.matricula_organismo?' · '+u.matricula_organismo:'')}</div></div>`) : ''}
     <div class="modal-field"><label>Reputación</label><div class="val">${Chamba.escape(u.promedio_estrellas ? u.promedio_estrellas+' ⭐ ('+(u.total_calificaciones||0)+' reviews)' : 'Sin calificaciones aún')}</div></div>
     <div class="modal-field"><label>Trabajos completados</label><div class="val">${Chamba.escape(u.trabajos_completados||0)}</div></div>
     ` : ''}
@@ -373,6 +373,7 @@ async function verUsuario(id) {
           <div class="val" style="display:flex;gap:12px;flex-wrap:wrap">
             ${fotos.dni_foto_url ? `<a href="${Chamba.escape(fotos.dni_foto_url)}" target="_blank" rel="noopener noreferrer"><img src="${Chamba.escape(fotos.dni_foto_url)}" alt="DNI" style="width:120px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"/><div style="font-size:11px;text-align:center;color:var(--text-soft)">DNI</div></a>` : '<span style="font-size:12px;color:var(--text-soft)">Sin foto de DNI</span>'}
             ${fotos.foto_perfil_url ? `<a href="${Chamba.escape(fotos.foto_perfil_url)}" target="_blank" rel="noopener noreferrer"><img src="${Chamba.escape(fotos.foto_perfil_url)}" alt="Perfil" style="width:80px;height:80px;object-fit:cover;border-radius:50%;border:1px solid var(--border)"/><div style="font-size:11px;text-align:center;color:var(--text-soft)">Perfil</div></a>` : '<span style="font-size:12px;color:var(--text-soft)">Sin foto de perfil</span>'}
+            ${!u.empresa ? (fotos.documento_fiscal_url ? `<a href="${Chamba.escape(fotos.documento_fiscal_url)}" target="_blank" rel="noopener noreferrer">Ver constancia de inscripción en ARCA</a>` : '<span>Constancia ARCA: no adjuntada (opcional)</span>') : ''}
           </div>`);
       }
     } catch (e) {

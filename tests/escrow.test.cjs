@@ -13,6 +13,11 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await db.exec(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8'));await db.exec(fs.readFileSync(path.join(__dirname,'constraints.sql'),'utf8'));await db.exec('create extension unaccent;');
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
+ await t.test('registration atomically retains per-specialty licenses and fiscal document path',async()=>{
+ const uid=id(),details=[{especialidad:'Gas',matricula:'G123',organismo:'Test'}];
+ await rpc('chamba_register',[{id:uid,nombre:'Synthetic',email:uid+'@example.invalid',tipo:'socio',estado:'pendiente',especialidad:'Gas',especialidades_detalle:details,documento_fiscal_path:uid+'/synthetic.pdf'},[]]);
+ const u=await row('select especialidades_detalle,documento_fiscal_path from usuarios where id=$1',[uid]);assert.deepEqual(u.especialidades_detalle,details);assert.equal(u.documento_fiscal_path,uid+'/synthetic.pdf');
+ });
  await t.test('company is one provider: custody and proceeds belong to its account',async()=>{
  const j=await job();const company={razon_social:'Synthetic Company SA',cuit:'30123456781',representante:'Synthetic Representative'};
  const registered=id();const anotherCompany={...company,cuit:'20123456786'};
