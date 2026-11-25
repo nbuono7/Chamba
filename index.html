@@ -363,6 +363,30 @@
       .stats { flex-wrap: wrap; }
       .stat { min-width: 140px; }
     }
+
+    /* House illustration belongs only to the existing service directory. */
+    .hub-house-scene { max-width: 850px; margin: 24px auto 0; }
+    .hub-house { display: block; width: 100%; height: auto; }
+    .hub-house .zone { fill: transparent; transition: fill .2s; }
+    .hub-house .zone.active { fill: #F2D8C8; }
+    .hub-house .feature { transition: stroke .2s; }
+    .hub-house .feature.selected { stroke: #B84A11; stroke-width: 4; }
+    #hub-service-list { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; gap: 12px; }
+    #hub-service-list .servicio-card { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+    #hub-service-list .servicio-card > img { width: 46px; height: 41px; flex-shrink: 0; margin: 0; }
+    #hub-service-list .service-name { margin-bottom: 4px; }
+    #hub-service-list .servicio-card:focus-visible { outline: 3px solid #B84A11; outline-offset: 3px; }
+    #hub-service-list .catalog-message { grid-column: 1 / -1; }
+    @media (max-width: 700px) {
+      #hub-service-list .servicio-card { flex-direction: column; gap: 10px; padding: 16px 6px; text-align: center; }
+      #hub-service-list .service-description { display: none; }
+      #hub-service-list .service-name { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+      #hub-service-list { gap: 8px; }
+      .hub-house-scene { margin-top: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hub-house .zone, .hub-house .feature { transition: none; }
+    }
   </style>
   <!-- Google Analytics (GA4) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-LTK3QRMZCW"></script>
@@ -379,7 +403,31 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
 .service-mini-btn img { display:block; width:32px; height:28px; object-fit:contain; }
 .catalog-message { grid-column:1/-1; font-size:14px; padding:18px 0; }
 .catalog-retry { border:0; background:transparent; color:var(--teal); cursor:pointer; font:inherit; text-decoration:underline; margin-left:8px; }
-</style>
+
+    /* House illustration belongs only to the existing service directory. */
+    .hub-house-scene { max-width: 850px; margin: 24px auto 0; }
+    .hub-house { display: block; width: 100%; height: auto; }
+    .hub-house .zone { fill: transparent; transition: fill .2s; }
+    .hub-house .zone.active { fill: #F2D8C8; }
+    .hub-house .feature { transition: stroke .2s; }
+    .hub-house .feature.selected { stroke: #B84A11; stroke-width: 4; }
+    #hub-service-list { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; gap: 12px; }
+    #hub-service-list .servicio-card { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+    #hub-service-list .servicio-card > img { width: 46px; height: 41px; flex-shrink: 0; margin: 0; }
+    #hub-service-list .service-name { margin-bottom: 4px; }
+    #hub-service-list .servicio-card:focus-visible { outline: 3px solid #B84A11; outline-offset: 3px; }
+    #hub-service-list .catalog-message { grid-column: 1 / -1; }
+    @media (max-width: 700px) {
+      #hub-service-list .servicio-card { flex-direction: column; gap: 10px; padding: 16px 6px; text-align: center; }
+      #hub-service-list .service-description { display: none; }
+      #hub-service-list .service-name { font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+      #hub-service-list { gap: 8px; }
+      .hub-house-scene { margin-top: 24px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hub-house .zone, .hub-house .feature { transition: none; }
+    }
+  </style>
 <script src="/assets/shared/purify.min.js"></script>
 <script src="/assets/shared/chamba.js"></script>
 <link rel="stylesheet" href="/assets/shared/chamba.css">
@@ -421,6 +469,34 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
   <div class="section-label">Servicios</div>
   <h2 class="section-title">Todo lo que necesita tu hogar</h2>
   <p class="section-sub">Encontrá socios por especialidad y consultá su experiencia y acreditaciones.</p>
+  <div class="hub-house-scene"><svg class="hub-house" viewBox="0 0 960 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Casa ilustrada con los espacios de cada oficio.">
+<defs><pattern id="hub-house-floor" width="32" height="8" patternUnits="userSpaceOnUse"><path d="M0 7.5H32" stroke="#d3c5b8" stroke-width=".8"/></pattern></defs>
+<!-- A house in section: architectural illustration, drawn for this proposal. -->
+<path d="M95 409H867" stroke="#22201E" stroke-width="2"/>
+<path d="M215 185L475 45L734 185" fill="#E4DED5" stroke="#22201E" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M240 187L475 64L710 187V409H240Z" fill="#fff" stroke="#22201E" stroke-width="2.5"/>
+<path d="M580 87V42H617V108" fill="#E4DED5" stroke="#22201E" stroke-width="2.5"/>
+<path d="M574 42H623V32H574Z" fill="#B84A11"/>
+<path d="M261 187H690M475 80V409M240 282H710" fill="none" stroke="#22201E" stroke-width="7"/>
+<path d="M243 398H707V406H243Z" fill="url(#hub-house-floor)"/>
+<path d="M243 270H707V279H243Z" fill="url(#hub-house-floor)"/>
+<g><path class="zone" data-zone="Plomería" d="M479 188H706V270H479Z"/><path class="zone" data-zone="Electricidad" d="M244 188H471V270H244Z"/><path class="zone" data-zone="Gas" d="M479 286H706V397H479Z"/><path class="zone" data-zone="Cerrajería" d="M244 286H471V397H244Z"/><path class="zone" data-zone="Pintura" d="M250 184L471 69V184Z"/><path class="zone" data-zone="Albañilería" d="M479 70L698 184H479Z"/><path class="zone" data-zone="Limpieza" d="M244 286H471V397H244Z"/><path class="zone" data-zone="Fletes" d="M111 337H231V407H111Z"/><path class="zone" data-zone="Jardinería" d="M725 235H859V405H725Z"/></g>
+<!-- Bedroom -->
+<g fill="#fff" stroke="#22201E" stroke-width="2" stroke-linejoin="round"><path d="M269 238H407V262H269Z" fill="#DAD4CB"/><path d="M265 221H276V270H265ZM402 245H413V270H402Z"/><path d="M279 227H314V238H279Z"/><path d="M315 235H398V251H315Z" fill="#F7F5F1"/><path d="M432 242H456V265H432Z"/><path d="M441 242V224M430 224H453L448 210H435Z"/></g>
+<g class="feature" data-feature="Electricidad" fill="none" stroke="#22201E" stroke-width="2"><path d="M354 187V207M338 219L346 207H363L371 219Z"/><path d="M348 226L345 232M360 226L363 232"/></g>
+<!-- Bathroom -->
+<g stroke="#22201E" stroke-width="2" stroke-linejoin="round"><path d="M505 233H591V248Q587 263 573 263H523Q509 261 507 249Z" fill="#fff"/><path d="M516 263V270M580 263V270"/><path class="feature" data-feature="Plomería" d="M515 233V221Q515 211 525 211H535V217H528" fill="none"/><rect x="624" y="201" width="48" height="37" rx="21" fill="#F0EDE7"/><path d="M616 242H680V249H616ZM627 249V269M668 249V269" fill="#fff"/><path d="M645 242V233H653" fill="none"/></g>
+<!-- Living room -->
+<g stroke="#22201E" stroke-width="2" stroke-linejoin="round"><path d="M285 341Q285 332 295 332H374Q384 332 384 341V372H285Z" fill="#D5CFC6"/><path d="M281 350H293V374H281ZM376 350H389V374H376Z" fill="#F7F5F1"/><path d="M295 354H375M334 334V354M287 374V380M381 374V380" fill="none"/><ellipse cx="344" cy="388" rx="70" ry="6" fill="#E4DED5" stroke="none"/><path d="M404 286H454V397H404Z" fill="#E4DED5"/><path class="feature" data-feature="Cerrajería" d="M413 341H426M413 341V349"/><path d="M305 306H358V322H305Z" fill="#fff"/><path class="feature" data-feature="Limpieza" d="M263 348V386M255 386H272L276 397H251Z" fill="#fff"/></g>
+<!-- Kitchen -->
+<g stroke="#22201E" stroke-width="2" stroke-linejoin="round"><rect x="497" y="310" width="44" height="86" rx="2" fill="#F7F5F1"/><path d="M497 340H541M531 321V332M531 351V365"/><path d="M554 350H692V395H554Z" fill="#E4DED5"/><path d="M551 345H694V351H551Z" fill="#fff"/><path d="M599 352V395M647 351V395M655 362H685M655 376H685"/><path d="M607 360H639V387H607Z" fill="#fff"/><path d="M604 343H641"/><path class="feature" data-feature="Gas" d="M620 339C608 332 624 330 620 318C635 328 631 336 620 339Z" fill="#fff"/><path d="M609 295H643L652 314H600Z" fill="#D5CFC6"/><path d="M619 286V295M634 286V295"/><path d="M561 345V332H573" fill="none"/></g>
+<!-- Roof work -->
+<g stroke="#22201E" stroke-width="2" fill="none"><path class="feature" data-feature="Pintura" d="M346 154H393V166H346ZM391 159H402V178H377V190"/><path class="feature" data-feature="Albañilería" d="M542 157H594V177H542ZM542 167H594M560 157V167M577 167V177"/></g>
+<!-- Moving boxes -->
+<g class="feature" data-feature="Fletes" stroke="#22201E" stroke-width="2" fill="#E4DED5" stroke-linejoin="round"><path d="M140 369H194V407H140ZM155 343H202V369H155ZM194 379H222V407H194Z"/><path d="M164 369V383H173V369M174 343V354H183V343M203 379V389H212V379" fill="#fff"/></g>
+<!-- Garden -->
+<g stroke="#22201E" stroke-width="2" fill="none"><path d="M783 407V293M783 351L761 332M783 326L807 304"/><path class="feature" data-feature="Jardinería" d="M783 271C754 242 723 277 752 301C719 320 751 349 776 324C804 351 837 319 814 298C845 273 810 244 783 271Z" fill="#D5D8C9"/><path d="M745 408V383M735 379Q749 368 745 393M745 388Q764 366 767 378"/><path d="M825 408V389M817 382L825 395L833 379"/></g>
+</svg></div>
   <div class="servicios-grid" id="hub-service-list" aria-live="polite" aria-busy="true"><p class="catalog-message">Cargando servicios disponibles…</p></div>
 </section>
 
