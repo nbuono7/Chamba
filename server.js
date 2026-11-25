@@ -575,6 +575,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
   }
   const especialidadFinal=detalle?detalle.map(r=>r.especialidad).join(', '):especialidad;
   const documentoFiscal=req.body.documento_fiscal;
+  if(tipo==='socio'&&!empresa&&splitServices(especialidadFinal).some(e=>RUBROS_MATRICULA_OBLIGATORIA.includes(e))&&!documentoFiscal)return res.status(400).json({error:'La constancia de inscripción en ARCA es obligatoria para las especialidades que exigen matrícula.'});
   if(documentoFiscal!==undefined){
     if(tipo!=='socio'||empresa||!documentoFiscal||typeof documentoFiscal.data!=='string')return res.status(400).json({error:'Documento fiscal inválido.'});
     const validacion=validarArchivo(documentoFiscal.data,documentoFiscal.mime);

@@ -14,6 +14,6 @@ Migración aditiva company_accounts: columna nullable usuarios.empresa, validaci
 
 Validación: npm run build, incluyendo selección del formulario, CUIT inválido/duplicado, autorización, restricción de cambios de identidad, registro transaccional y liquidación al saldo de la empresa.
 
-El socio independiente puede agregar hasta 10 especialidades, con matrícula y organismo por rubro cuando el registro los exige. Puede adjuntar una constancia de inscripción en ARCA opcional (PDF/JPG/PNG/WEBP, hasta 8 MB), almacenada en identificaciones privado. Administración → Usuarios → Socios → Ver muestra las matrículas y un enlace temporal a la constancia. El dashboard también ofrece Revisar para pendientes.
+El socio independiente puede agregar hasta 10 especialidades, con matrícula y organismo por rubro cuando el registro los exige. Debe adjuntar una constancia de inscripción en ARCA si selecciona al menos un rubro que exige matrícula; para los demás es opcional. Se admite (PDF/JPG/PNG/WEBP, hasta 8 MB), almacenada en identificaciones privado. Administración → Usuarios → Socios → Ver muestra las matrículas y un enlace temporal a la constancia. El dashboard también ofrece Revisar para pendientes.
 
 La migración registration_documents_specialties agrega especialidades_detalle y documento_fiscal_path, manteniendo compatibilidad con cuentas previas. El archivo se guarda con los demás documentos en el registro transaccional y conserva el mecanismo de recuperación ante respuestas de escritura perdidas.

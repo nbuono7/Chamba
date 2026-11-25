@@ -373,7 +373,7 @@ async function verUsuario(id) {
           <div class="val" style="display:flex;gap:12px;flex-wrap:wrap">
             ${fotos.dni_foto_url ? `<a href="${Chamba.escape(fotos.dni_foto_url)}" target="_blank" rel="noopener noreferrer"><img src="${Chamba.escape(fotos.dni_foto_url)}" alt="DNI" style="width:120px;height:80px;object-fit:cover;border-radius:6px;border:1px solid var(--border)"/><div style="font-size:11px;text-align:center;color:var(--text-soft)">DNI</div></a>` : '<span style="font-size:12px;color:var(--text-soft)">Sin foto de DNI</span>'}
             ${fotos.foto_perfil_url ? `<a href="${Chamba.escape(fotos.foto_perfil_url)}" target="_blank" rel="noopener noreferrer"><img src="${Chamba.escape(fotos.foto_perfil_url)}" alt="Perfil" style="width:80px;height:80px;object-fit:cover;border-radius:50%;border:1px solid var(--border)"/><div style="font-size:11px;text-align:center;color:var(--text-soft)">Perfil</div></a>` : '<span style="font-size:12px;color:var(--text-soft)">Sin foto de perfil</span>'}
-            ${!u.empresa ? (fotos.documento_fiscal_url ? `<a href="${Chamba.escape(fotos.documento_fiscal_url)}" target="_blank" rel="noopener noreferrer">Ver constancia de inscripción en ARCA</a>` : '<span>Constancia ARCA: no adjuntada (opcional)</span>') : ''}
+            ${!u.empresa ? (fotos.documento_fiscal_url ? `<a href="${Chamba.escape(fotos.documento_fiscal_url)}" target="_blank" rel="noopener noreferrer">Ver constancia de inscripción en ARCA</a>` : '<span>Constancia ARCA: no adjuntada</span>') : ''}
           </div>`);
       }
     } catch (e) {

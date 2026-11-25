@@ -32,3 +32,15 @@ test('specialties keep individual licenses, reject duplicates and stay excluded 
  for(const id of ['f-dni-foto','f-foto-perfil','empresa-f-dni-foto','empresa-f-foto-perfil'])assert.equal(d.getElementById(id).parentElement.querySelector('.hint,p'),null);
  dom.window.close();
 });
+
+test('ARCA required state follows primary and additional specialties and account switching',()=>{
+ const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../registro.html'),'utf8'),{runScripts:'outside-only',url:'https://example.invalid/registro'}),w=dom.window,d=w.document;
+ w.HTMLElement.prototype.scrollIntoView=function(){};w.Chamba={response:async()=>({json:async()=>[]})};w.eval(fs.readFileSync(path.join(__dirname,'../assets/pages/registro-0.js'),'utf8'));
+ const main=d.getElementById('f-especialidad'),file=d.getElementById('f-documento-fiscal');main.innerHTML='<option>Fletes</option><option>Gas</option><option>Electricidad</option><option>Plomería</option>';
+ w.selectTipo('socio');assert.equal(file.required,false);
+ for(const service of ['Gas','Electricidad','Plomería']){main.value=service;w.onCambioEspecialidad();assert.equal(file.required,true);assert.match(d.querySelector('label[for="f-documento-fiscal"]').textContent,/obligatoria/);}
+ main.value='Fletes';w.onCambioEspecialidad();assert.equal(file.required,false);
+ w.agregarEspecialidad();const row=d.querySelector('.especialidad-extra'),extra=row.querySelector('select');extra.value='Gas';extra.dispatchEvent(new w.Event('change'));assert.equal(file.required,true);
+ w.selectTipo('empresa');assert.equal(file.required,false);assert.equal(file.disabled,true);w.selectTipo('socio');assert.equal(file.required,true);
+ row.querySelector('button').click();assert.equal(file.required,false);dom.window.close();
+});

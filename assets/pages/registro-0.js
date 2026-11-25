@@ -15,11 +15,20 @@ const RUBROS_MATRICULA_OBLIGATORIA = {
 
 function campoPrestador(id) { return document.getElementById((esEmpresa ? 'empresa-' : '') + id); }
 
+function actualizarRequisitoArca() {
+  const campos=[document.getElementById('f-especialidad'),...document.querySelectorAll('.especialidad-extra select')];
+  const obligatorio=tipoSeleccionado==='socio'&&!esEmpresa&&campos.some(el=>!!RUBROS_MATRICULA_OBLIGATORIA[el.value]);
+  document.getElementById('f-documento-fiscal').required=obligatorio;
+  document.querySelector('label[for="f-documento-fiscal"]').textContent='Constancia de inscripción en ARCA (monotributo / responsable inscripto)'+(obligatorio?' — obligatoria *':' (opcional)');
+  return obligatorio;
+}
+
 function onCambioEspecialidad() {
   if(esEmpresa)return;
   const exige=!!RUBROS_MATRICULA_OBLIGATORIA[document.getElementById('f-especialidad').value];
   document.getElementById('matricula-principal').hidden=!exige;
   document.getElementById('bloque-matricula-obligatoria').hidden=!exige;
+  actualizarRequisitoArca();
 }
 let siguienteEspecialidad=0;
 function agregarEspecialidad() {
@@ -36,9 +45,9 @@ function agregarEspecialidad() {
   const select=campo('especialidad','Otra especialidad *','select');
   select.replaceChildren(...[...document.getElementById('f-especialidad').options].map(o=>o.cloneNode(true)));
   const matricula=campo('matricula','Número de matrícula *'),organismo=campo('organismo','Organismo de la matrícula *');
-  const actualizar=()=>{const exige=!!RUBROS_MATRICULA_OBLIGATORIA[select.value];matricula.parentElement.hidden=!exige;organismo.parentElement.hidden=!exige;};
+  const actualizar=()=>{const exige=!!RUBROS_MATRICULA_OBLIGATORIA[select.value];matricula.parentElement.hidden=!exige;organismo.parentElement.hidden=!exige;actualizarRequisitoArca();};
   select.addEventListener('change',actualizar);actualizar();
-  const quitar=document.createElement('button');quitar.type='button';quitar.textContent='Quitar especialidad';quitar.addEventListener('click',()=>fila.remove());fila.append(quitar);contenedor.append(fila);
+  const quitar=document.createElement('button');quitar.type='button';quitar.textContent='Quitar especialidad';quitar.addEventListener('click',()=>{fila.remove();actualizarRequisitoArca();});fila.append(quitar);contenedor.append(fila);actualizarRequisitoArca();
 }
 function especialidadesDelSocio() {
   const rows=[{especialidad:document.getElementById('f-especialidad').value,matricula:document.getElementById('f-matricula').value.trim(),organismo:document.getElementById('f-matricula-organismo').value.trim()},
@@ -65,6 +74,7 @@ function selectTipo(tipo) {
     bloque.hidden=!activo;
     bloque.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=!activo);
   }
+  actualizarRequisitoArca();
   document.getElementById('tipo-empresa').classList.toggle('selected',esEmpresa);
   document.getElementById('tipo-cliente').classList.toggle('selected', tipo === 'cliente');
   document.getElementById('tipo-socio').classList.toggle('selected', tipo === 'socio' && !esEmpresa);
@@ -224,6 +234,7 @@ async function registrar() {
     Object.assign(body, { dni, especialidad, experiencia, matricula, matricula_organismo, direccion_trabajo, dni_foto, foto_perfil });
     if(!esEmpresa){
       const archivo=document.getElementById('f-documento-fiscal').files[0];
+      if(actualizarRequisitoArca()&&!archivo)return showError('Subí la constancia de inscripción en ARCA: es obligatoria para las especialidades que exigen matrícula.');
       if(archivo){
         if(!['application/pdf',...TIPOS_PERMITIDOS].includes(archivo.type)||archivo.size>TAMANO_MAX)return showError('Documento fiscal: subí un PDF o imagen de hasta 8 MB.');
         try{const data=await leerArchivoComoDataURL(archivo);body.documento_fiscal={data:data.split(',')[1],mime:archivo.type};}catch(e){return showError('No pudimos leer el documento fiscal.');}
