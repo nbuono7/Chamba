@@ -40,7 +40,7 @@ window.onload = async () => {
   const u = localStorage.getItem('chamba_user');
   if (!u) return window.location.href = '/login';
   usuario = JSON.parse(u);
-  if (usuario.tipo !== 'cliente') {
+  if (usuario.tipo !== 'cliente' && !(usuario.tipo === 'socio' && usuario.estado === 'pendiente')) {
     return window.location.href = usuario.tipo === 'admin' ? '/admin' : usuario.tipo === 'socio' ? '/panel-socio' : '/login';
   }
   try {
@@ -48,8 +48,14 @@ window.onload = async () => {
     const fresco = Array.isArray(todos) ? todos.find(x => x.email === usuario.email) : null;
     if (fresco) { delete fresco.password_hash; usuario = fresco; localStorage.setItem('chamba_user', JSON.stringify(fresco)); }
   } catch(e) {}
-  if (usuario.tipo !== 'cliente') {
+  if (usuario.tipo !== 'cliente' && !(usuario.tipo === 'socio' && usuario.estado === 'pendiente')) {
     return window.location.href = usuario.tipo === 'admin' ? '/admin' : usuario.tipo === 'socio' ? '/panel-socio' : '/login';
+  }
+  if (usuario.tipo === 'socio' && usuario.estado === 'pendiente') {
+    const notice=document.getElementById('revision-profesional-aviso');
+    notice.textContent='Tu cuenta de '+(usuario.empresa?'Empresa':'Socio')+' está en revisión. Mientras tanto, podés pedir servicios si los necesitás.';
+    notice.hidden=false;
+    document.getElementById('solicitar-socio-card').hidden=true;
   }
   document.getElementById('sidebar-user').textContent = usuario.nombre;
   document.getElementById('user-avatar').textContent = iniciales(usuario.nombre);

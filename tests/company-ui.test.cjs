@@ -44,3 +44,15 @@ test('ARCA required state follows primary and additional specialties and account
  w.selectTipo('empresa');assert.equal(file.required,false);assert.equal(file.disabled,true);w.selectTipo('socio');assert.equal(file.required,true);
  row.querySelector('button').click();assert.equal(file.required,false);dom.window.close();
 });
+
+test('pending partner and company enter customer panel with the matching review notice',async()=>{
+ for(const empresa of [null,{razon_social:'Empresa de prueba'}]){
+ const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../panel-cliente.html'),'utf8'),{runScripts:'outside-only',url:'https://example.invalid/panel-cliente'}),w=dom.window;
+ const user={id:'test',nombre:'Prueba',email:'test@example.invalid',tipo:'socio',estado:'pendiente',empresa};
+ w.localStorage.setItem('chamba_user',JSON.stringify(user));w.setInterval=()=>{};
+ w.eval(fs.readFileSync(path.join(__dirname,'../assets/pages/panel-cliente-0.js'),'utf8'));
+ w.api=async()=>[user];for(const name of ['renderPerfil','cargarUbicaciones','cargarEspecialidades','cargarTodo'])w[name]=async()=>{};
+ await w.onload();
+ const notice=w.document.getElementById('revision-profesional-aviso');assert.equal(notice.hidden,false);assert.ok(notice.textContent.includes(empresa?'Empresa':'Socio'));assert.match(notice.textContent,/podés pedir servicios/);assert.equal(w.document.getElementById('solicitar-socio-card').hidden,true);dom.window.close();
+ }
+});

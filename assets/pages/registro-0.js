@@ -310,7 +310,7 @@ async function confirmarCodigoRegistro() {
       document.getElementById('success-msg').textContent = 'Confirmamos tu email. Ya podés iniciar sesión y pedir servicios.';
     } else {
       document.getElementById('success-title').textContent = '¡Email confirmado!';
-      document.getElementById('success-msg').textContent = 'Ahora nuestro equipo va a revisar tu solicitud y te avisamos por email en las próximas 48hs.';
+      document.getElementById('success-msg').textContent = 'Tu cuenta profesional está en revisión. Mientras tanto, ya podés iniciar sesión y pedir servicios. Te avisaremos por email cuando termine la revisión.';
     }
   } catch (e) {
     errorBox.textContent = 'No se pudo conectar al servidor. Intentá de nuevo.'; errorBox.style.display = 'block';

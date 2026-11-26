@@ -150,3 +150,15 @@ test('private registration documents are admin-only and cannot be overwritten in
  for(const user of [client,partner,stranger]){const h=harness();assert.equal((await h.request('get','/api/usuarios/'+partner.id+'/fotos-verificacion',user)).status,403);assert.equal(h.calls.length,0);}
  for(const field of ['documento_fiscal_path','especialidades_detalle']){const h=harness();assert.equal((await h.request('patch','/api/usuarios/'+partner.id,partner,{[field]:'forged'})).status,403);}
 });
+
+test('verified pending professionals log in and act only as customers',async()=>{
+ const pending={...partner,estado:'pendiente',email_verificado:true,session_version:0,email:'review@example.invalid',password_hash:await require('bcryptjs').hash('Example123!',4)};
+ const login=harness([[pending]]);const signed=await login.request('post','/api/usuarios/login',null,{identificador:pending.email,password:'Example123!'});
+ assert.equal(signed.status,200);assert.equal(signed.body.usuario.estado,'pendiente');assert.equal(signed.body.usuario.tipo,'socio');
+ const h=harness([[],[],[]],pending);const r=await h.request('get','/api/pedidos',partner);assert.equal(r.status,200);assert.match(h.calls[0][0],new RegExp('&usuario_id=eq.'+partner.id));assert.ok(!h.calls[0][0].includes('estado.eq.nuevo'));
+ for(const [url,body] of [['/api/ofertas',{pedido_id:job,precio_ofertado:5000}],['/api/ofertas/'+job+'/acordar',{}],['/api/pedidos/'+job+'/verificar-codigo',{codigo:'1234'}]]){
+  const blocked=harness([],pending);assert.equal((await blocked.request('post',url,partner,body)).status,403);assert.equal(blocked.calls.length,0);
+ }
+ const unverified=harness([],{...pending,email_verificado:false});assert.equal((await unverified.request('get','/api/pedidos',partner)).status,401);
+ const admin=harness([],{...pending,tipo:'admin'});assert.equal((await admin.request('get','/api/pedidos',{...partner,tipo:'admin'})).status,401);
+});

@@ -36,6 +36,7 @@ window.onload = async () => {
   const u = localStorage.getItem('chamba_user');
   if (!u) return window.location.href = '/login';
   usuario = JSON.parse(u);
+  if (usuario.estado === 'pendiente') return window.location.href = '/panel-cliente';
   if (usuario.tipo !== 'socio') {
     return window.location.href = usuario.tipo === 'admin' ? '/admin' : usuario.tipo === 'cliente' ? '/panel-cliente' : '/login';
   }
@@ -47,6 +48,7 @@ window.onload = async () => {
   if (usuario.tipo !== 'socio') {
     return window.location.href = usuario.tipo === 'admin' ? '/admin' : usuario.tipo === 'cliente' ? '/panel-cliente' : '/login';
   }
+  if (usuario.estado === 'pendiente') return window.location.href = '/panel-cliente';
   document.getElementById('sidebar-user').textContent = usuario.nombre;
   document.getElementById('user-avatar').textContent = iniciales(usuario.nombre);
   document.getElementById('bienvenida').textContent = 'Hola, ' + usuario.nombre.split(' ')[0] + ' 👋';

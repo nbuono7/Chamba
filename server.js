@@ -87,6 +87,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) console.error('⚠️  Falta la variable de entorno JWT_SECRET — configurala en Render.');
 
 // Exige que la persona esté logueada. Guarda sus datos (id, tipo, email) en req.usuario.
+function pendingClient(user) { return user?.tipo === 'socio' && user.estado === 'pendiente'; }
 async function auth(req, res, next) {
   const header = req.headers.authorization;
   if (!header) return res.status(401).json({ error: 'Necesitás iniciar sesión.' });
@@ -95,13 +96,14 @@ async function auth(req, res, next) {
     if(claims.scope==='admin_challenge')return res.status(401).json({error:'Completá la verificación administrativa.'});
     if(!uuid(claims.id)) return res.status(401).json({error:'Sesión inválida.'});
     const [current] = await sb(`usuarios?id=eq.${claims.id}&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad`);
-    if(!current || !['aprobado','baja','suspendido'].includes(current.estado) || !current.email_verificado || current.tipo!==claims.tipo || current.session_version!==(claims.sv||0)) return res.status(401).json({error:'Tu sesión cambió. Iniciá sesión nuevamente.'});
-    const limitedState=current.estado!=='aprobado';
+    if(!current || (!['aprobado','baja','suspendido'].includes(current.estado) && !pendingClient(current)) || !current.email_verificado || current.tipo!==claims.tipo || current.session_version!==(claims.sv||0)) return res.status(401).json({error:'Tu sesión cambió. Iniciá sesión nuevamente.'});
+    const limitedState=['baja','suspendido'].includes(current.estado);
     if(limitedState && current.tipo==='admin')return res.status(403).json({error:'El acceso administrativo de esta cuenta está suspendido.'});
     if(current.tipo==='admin' && claims.mfa!==true)return res.status(401).json({error:'Ingresá nuevamente con contraseña y código.'});
     if(limitedState && claims.scope!=='limited')return res.status(401).json({error:'Tu sesión cambió. Iniciá sesión nuevamente.'});
     if(limitedState && !/^\/api\/(custodia\/(me|config|trabajos)|reclamos(?:\/|$)|saldo(?:\/|$)|notificaciones(?:\/|$))/.test(req.path))return res.status(403).json({error:'Tu cuenta tiene acceso limitado a reclamos y retiro de saldo.'});
-    req.usuario = current;
+    // Review permits customer actions only; never promote the stored professional status.
+    req.usuario = pendingClient(current) ? {...current,tipo:'cliente',tipo_registrado:'socio'} : current;
     next();
   } catch (e) {
     return res.status(e.status===503?503:401).json({ error: e.status===503?'No pudimos verificar tu sesión. Intentá nuevamente.':'Tu sesión expiró. Iniciá sesión de nuevo.' });
@@ -143,6 +145,7 @@ function textValue(value,max=2000) { if(typeof value!=='string'||!value.trim()||
 function pick(body,keys) {return Object.fromEntries(keys.filter(k=>body[k]!==undefined).map(k=>[k,body[k]]));}
 async function sbAll(path) {const rows=[];for(let offset=0;;offset+=500){const page=await sb(path+`&limit=500&offset=${offset}`);rows.push(...page);if(page.length<500)return rows;if(offset>=99500)throw Object.assign(Error('Hay demasiados resultados. Acotá la búsqueda.'),{status:413});}}
 async function jobAction(req,res,action,id=req.params.id,data={}) {
+ if(req.usuario.estado==='pendiente' && ['offer','partner_agree','reject','finish'].includes(action))return res.status(403).json({error:'Tu cuenta profesional está en revisión. Mientras tanto podés pedir servicios.'});
  try {
  const out=await sb('rpc/chamba_job_action','POST',{p_actor:req.usuario.id,p_action:action,p_id:id,p_data:data});
  if(!out.error && !out.duplicate && ['offer','counter','partner_agree'].includes(action)) {
@@ -667,9 +670,8 @@ app.post('/api/usuarios/login', async (req, res) => {
   const ok = await bcrypt.compare(password, user.password_hash || '');
   if (!ok) return res.status(401).json({ error: 'Email o contraseña incorrectos.' });
   if (!user.email_verificado) return res.status(403).json({ error: 'Todavía no confirmaste tu email. Revisá tu bandeja de entrada.' });
-  if (user.estado === 'pendiente') return res.status(403).json({ error: 'Tu solicitud está pendiente de aprobación.' });
   if (user.estado === 'rechazado') return res.status(403).json({ error: 'Tu solicitud fue rechazada.' });
-  if (!['aprobado','baja','suspendido'].includes(user.estado) || !user.email_verificado) return res.status(403).json({ error: 'Tu cuenta fue suspendida. Contactanos si creés que es un error.' });
+  if ((!['aprobado','baja','suspendido'].includes(user.estado) && !pendingClient(user)) || !user.email_verificado) return res.status(403).json({ error: 'Tu cuenta fue suspendida. Contactanos si creés que es un error.' });
   if(user.tipo==='admin') {
     if(user.estado!=='aprobado')return res.status(403).json({error:'El acceso administrativo está suspendido.'});
     const nonce=crypto.randomBytes(32).toString('hex');
@@ -762,7 +764,6 @@ app.post('/api/enviar-codigo', async (req, res) => {
     if(u.tipo==='admin' && tipo==='login')return res.status(403).json({error:'Para administrar, ingresá primero con tu contraseña.'});
     if (tipo === 'login') {
       if (!u.email_verificado) return res.status(403).json({ error: 'Todavía no confirmaste tu email. Revisá tu bandeja de entrada.' });
-      if (u.tipo === 'socio' && u.estado === 'pendiente') return res.status(403).json({ error: 'Tu solicitud está pendiente de aprobación.' });
       if (u.estado === 'rechazado') return res.status(403).json({ error: 'Tu solicitud fue rechazada.' });
 
     }
@@ -797,7 +798,7 @@ app.post('/api/verificar-codigo', async (req, res) => {
     const users = adminUser?[adminUser]:await sb(`usuarios?email=eq.${encodeURIComponent(email)}&select=*`);
     if (!users.length) return res.status(404).json({ error: 'Usuario no encontrado.' });
     const user = users[0];
-    if (!['aprobado','baja','suspendido'].includes(user.estado) || !user.email_verificado) return res.status(403).json({ error: 'Tu cuenta fue suspendida. Contactanos si creés que es un error.' });
+    if ((!['aprobado','baja','suspendido'].includes(user.estado) && !pendingClient(user)) || !user.email_verificado) return res.status(403).json({ error: 'Tu cuenta fue suspendida. Contactanos si creés que es un error.' });
     const { password_hash, ...safeUser } = user;
     const token = signToken(user,!!adminUser);
     res.json({ ok: true, usuario: safeUser, token });

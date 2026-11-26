@@ -13,6 +13,25 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await db.exec(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8'));await db.exec(fs.readFileSync(path.join(__dirname,'constraints.sql'),'utf8'));await db.exec('create extension unaccent;');
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
+ for(const company of [false,true])await t.test('pending '+(company?'company':'partner')+' can hire, chat and reclaim, but cannot provide work',async()=>{
+ const j=await job();await db.query("update usuarios set tipo='socio',estado='pendiente',empresa=$1 where id=$2",[company?{razon_social:'Pending Company',cuit:'30712345671',representante:'Synthetic Representative'}:null,j.cli]);
+ await pay(j);assert.equal((await custody(j)).cliente_id,j.cli);
+ await rpc('chamba_send_message',[j.cli,j.jid,id(),'Consulta del cliente']);
+ await assert.rejects(rpc('chamba_job_action',[j.cli,'finish',j.jid,{codigo:'1234'}]),/revisión/);
+ const other=await job();
+ for(const name of ['chamba_job_action','chamba_job_action_legacy']){
+  await assert.rejects(rpc(name,[j.cli,'offer',other.jid,{precio:10000}]),/revisión/);
+  await assert.rejects(rpc(name,[j.cli,'counter',other.oid,{precio:11000}]),/revisión/);
+ }
+ await assert.rejects(rpc('chamba_send_message',[j.cli,other.jid,id(),'No autorizado']),/conversación/);
+ await finish(j);await claim(j);
+ assert.equal((await row('select estado from usuarios where id=$1',[j.cli])).estado,'pendiente');
+ });
+ await t.test('pending customer can withdraw a full no-code refund',async()=>{
+ const j=await job();await db.query("update usuarios set tipo='socio',estado='pendiente' where id=$1",[j.cli]);await pay(j);
+ await db.query("update custodias set codigo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
+ await rpc('chamba_withdraw',[j.cli,{request_id:id(),centavos:1000000,destino:'Cuenta simulada',motivo:'Devolución'}]);assert.equal(Number((await balance(j.cli)).saldo_disponible),0);
+ });
  await t.test('registration atomically retains per-specialty licenses and fiscal document path',async()=>{
  const uid=id(),details=[{especialidad:'Gas',matricula:'G123',organismo:'Test'}];
  await rpc('chamba_register',[{id:uid,nombre:'Synthetic',email:uid+'@example.invalid',tipo:'socio',estado:'pendiente',especialidad:'Gas',especialidades_detalle:details,documento_fiscal_path:uid+'/synthetic.pdf'},[]]);
