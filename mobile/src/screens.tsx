@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
+import { House } from "./House";
 import { SvgXml } from "react-native-svg";
 import { useApp } from "./state";
 import { brand } from "./brand";
@@ -24,19 +25,35 @@ import {
 } from "./ui";
 export function useRemote<T>(path: string, enabled = true) {
   const app = useApp();
-  const [result, setResult] = useState<{key:string;data?:T;error:string}>();
+  const [result, setResult] = useState<{
+    key: string;
+    data?: T;
+    error: string;
+  }>();
   const [revision, setRevision] = useState(0);
   const key = JSON.stringify([path, app.token, revision]);
   const request = useEffectEvent(() => app.request<T>(path));
   useEffect(() => {
     if (!enabled) return;
     let active = true;
-    request().then(data => { if(active) setResult({key,data,error:""}); })
-      .catch(e => { if(active) setResult({key,error:e.message}); });
-    return () => { active=false; };
+    request()
+      .then((data) => {
+        if (active) setResult({ key, data, error: "" });
+      })
+      .catch((e) => {
+        if (active) setResult({ key, error: e.message });
+      });
+    return () => {
+      active = false;
+    };
   }, [key, enabled]);
   const current = enabled && result?.key === key ? result : undefined;
-  return {data:current?.data,error:current?.error||"",loading:enabled&&!current,reload:()=>setRevision(v=>v+1)};
+  return {
+    data: current?.data,
+    error: current?.error || "",
+    loading: enabled && !current,
+    reload: () => setRevision((v) => v + 1),
+  };
 }
 
 function ErrorBox({ text, retry }: { text: string; retry: () => void }) {
@@ -148,7 +165,7 @@ export function Home() {
             paddingVertical: 8,
           }}
         >
-          <SvgXml xml={brand.house} width="100%" height={180} />
+          <House specialty={service} />
         </View>
       )}
       {catalog.loading && <ActivityIndicator color={colors.accent} />}{" "}

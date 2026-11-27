@@ -3,7 +3,8 @@ import { useColorScheme } from "react-native";
 import { api, ApiError } from "./api";
 import { storage } from "./storage";
 import { User, Mode, canProvide } from "./domain";
-import { palettes, Appearance } from "./theme";
+import { Appearance } from "./theme";
+import { useThemeTransition } from "./useThemeTransition";
 function useAppState() {
   const system = useColorScheme();
   const [appearance, setAppearanceState] = useState<Appearance>("light");
@@ -16,7 +17,7 @@ function useAppState() {
   const [sessionError, setSessionError] = useState("");
   const dark =
     appearance === "dark" || (appearance === "system" && system === "dark");
-  const colors = dark ? palettes.dark : palettes.light;
+  const theme = useThemeTransition(dark, ready);
   async function signOut() {
     setUser(null);
     setToken(undefined);
@@ -89,8 +90,8 @@ function useAppState() {
     mode,
     setMode,
     ready,
-    colors,
-    dark,
+    colors: theme.colors,
+    dark: theme.dark,
     appearance,
     setAppearance,
     menu,
