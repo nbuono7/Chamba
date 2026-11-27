@@ -1,0 +1,49 @@
+export type Mode = "cliente" | "profesional";
+export type User = {
+  id: string;
+  nombre: string;
+  email: string;
+  tipo: "cliente" | "socio" | "admin";
+  estado: string;
+  empresa?: { razon_social: string } | null;
+  especialidad?: string;
+};
+export type Job = {
+  id: string;
+  usuario_id: string;
+  profesional_id?: string;
+  servicio: string;
+  descripcion: string;
+  estado: string;
+  chat_habilitado?: boolean;
+  precio_cliente?: number;
+  zona?: string;
+};
+export function canProvide(user: User | null) {
+  return user?.tipo === "socio" && user.estado === "aprobado";
+}
+export function accountLabel(user: User | null) {
+  return user?.empresa
+    ? "Empresa"
+    : user?.tipo === "socio"
+      ? "Socio"
+      : "Cliente";
+}
+export function reviewNotice(user: User | null) {
+  return user?.tipo === "socio" && user.estado === "pendiente"
+    ? `Tu cuenta de ${accountLabel(user)} está en revisión. Mientras tanto, podés pedir servicios si los necesitás.`
+    : null;
+}
+export function ownJobs(rows: Job[], user: User, mode: Mode) {
+  return rows.filter((j) =>
+    mode === "cliente"
+      ? j.usuario_id === user.id
+      : j.profesional_id === user.id,
+  );
+}
+export const money = (v: number) =>
+  new Intl.NumberFormat("es-AR", {
+    style: "currency",
+    currency: "ARS",
+    maximumFractionDigits: 0,
+  }).format(v);

@@ -1,0 +1,461 @@
+import React, { useEffect, useEffectEvent, useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  Pressable,
+  FlatList,
+  RefreshControl,
+  ActivityIndicator,
+} from "react-native";
+import { SvgXml } from "react-native-svg";
+import { useApp } from "./state";
+import { brand } from "./brand";
+import { Job, ownJobs, money, reviewNotice, accountLabel } from "./domain";
+import {
+  Page,
+  Copy,
+  Button,
+  Title,
+  Empty,
+  SignInPrompt,
+  openWeb,
+  styles,
+} from "./ui";
+export function useRemote<T>(path: string, enabled = true) {
+  const app = useApp();
+  const [result, setResult] = useState<{key:string;data?:T;error:string}>();
+  const [revision, setRevision] = useState(0);
+  const key = JSON.stringify([path, app.token, revision]);
+  const request = useEffectEvent(() => app.request<T>(path));
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    request().then(data => { if(active) setResult({key,data,error:""}); })
+      .catch(e => { if(active) setResult({key,error:e.message}); });
+    return () => { active=false; };
+  }, [key, enabled]);
+  const current = enabled && result?.key === key ? result : undefined;
+  return {data:current?.data,error:current?.error||"",loading:enabled&&!current,reload:()=>setRevision(v=>v+1)};
+}
+
+function ErrorBox({ text, retry }: { text: string; retry: () => void }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Copy>{text}</Copy>
+      <Button title="Volver a intentar" secondary onPress={retry} />
+    </View>
+  );
+}
+const iconKeys: Record<string, keyof typeof brand> = {
+  Plomería: "icono-plomeria-color",
+  Electricidad: "icono-electricidad-color",
+  Gas: "icono-gas-color",
+  Cerrajería: "icono-cerrajeria-color",
+  Fletes: "icono-fletes-color",
+  Limpieza: "icono-limpieza-color",
+  Pintura: "icono-pintura-color",
+  Albañilería: "icono-albanileria-color",
+  Jardinero: "icono-jardineria-color",
+  Jardinería: "icono-jardineria-color",
+};
+export function Home() {
+  const { user, mode, colors, setLogin } = useApp();
+  const [search, setSearch] = useState("");
+  const [service, setService] = useState<string>();
+  const catalog = useRemote<{ nombre: string; activa: boolean }[]>(
+    "/api/especialidades",
+  );
+  const opportunities = useRemote<Job[]>(
+    "/api/pedidos?estado=nuevo",
+    mode === "profesional" && !!user,
+  );
+  const notice = reviewNotice(user);
+  if (mode === "profesional")
+    return (
+      <Page>
+        <Copy muted>
+          {accountLabel(user)} · {user?.especialidad || "Tus servicios"}
+        </Copy>
+        <Title>Hay trabajo por hacer.</Title>
+        <Copy muted>Oportunidades de tus especialidades y zona.</Copy>
+        {opportunities.loading && (
+          <ActivityIndicator color={colors.accent} />
+        )}{" "}
+        {opportunities.error && (
+          <ErrorBox text={opportunities.error} retry={opportunities.reload} />
+        )}{" "}
+        {opportunities.data
+          ?.filter((j) => j.usuario_id !== user?.id)
+          .map((j) => (
+            <JobRow key={j.id} job={j} />
+          ))}
+        {opportunities.data &&
+          !opportunities.data.some((j) => j.usuario_id !== user?.id) && (
+            <Empty
+              title="Por ahora, todo al día"
+              body="Las nuevas oportunidades van a aparecer acá."
+            />
+          )}
+        <Button
+          title="Gestionar ofertas en la web"
+          secondary
+          onPress={() => openWeb("/panel-socio")}
+        />
+      </Page>
+    );
+  return (
+    <Page>
+      <Copy muted>
+        {user
+          ? `Hola, ${user.nombre.split(" ")[0]}`
+          : "Tu casa, en buenas manos"}
+      </Copy>
+      <Title>¿Qué necesitás resolver?</Title>
+      {notice && (
+        <View
+          style={{
+            backgroundColor: colors.tint,
+            borderLeftWidth: 3,
+            borderLeftColor: colors.accent,
+            padding: 14,
+            borderRadius: 4,
+          }}
+        >
+          <Copy size={14}>{notice}</Copy>
+        </View>
+      )}
+      <TextInput
+        accessibilityLabel="Buscar un servicio"
+        placeholder="Buscá un oficio"
+        placeholderTextColor={colors.muted}
+        value={search}
+        onChangeText={setSearch}
+        style={[
+          styles.field,
+          {
+            borderColor: colors.line,
+            color: colors.text,
+            backgroundColor: colors.surface,
+          },
+        ]}
+      />
+      {!search && (
+        <View
+          style={{
+            backgroundColor: "#F7F5F1",
+            borderRadius: 16,
+            paddingVertical: 8,
+          }}
+        >
+          <SvgXml xml={brand.house} width="100%" height={180} />
+        </View>
+      )}
+      {catalog.loading && <ActivityIndicator color={colors.accent} />}{" "}
+      {catalog.error && (
+        <ErrorBox text={catalog.error} retry={catalog.reload} />
+      )}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+        {catalog.data
+          ?.filter(
+            (s) =>
+              s.activa &&
+              s.nombre
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .includes(
+                  search
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .toLowerCase(),
+                ),
+          )
+          .map((s) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: service === s.nombre }}
+              key={s.nombre}
+              onPress={() => setService(s.nombre)}
+              style={{
+                width: "30%",
+                flexGrow: 1,
+                borderWidth: 1,
+                borderColor: service === s.nombre ? colors.accent : colors.line,
+                borderRadius: 12,
+                padding: 14,
+                alignItems: "center",
+                gap: 10,
+                backgroundColor:
+                  service === s.nombre ? colors.tint : colors.background,
+              }}
+            >
+              {iconKeys[s.nombre] && (
+                <SvgXml
+                  xml={brand[iconKeys[s.nombre]]}
+                  width={37}
+                  height={33}
+                />
+              )}
+              <Text
+                style={{
+                  color: colors.text,
+                  fontSize: 13,
+                  fontWeight: "600",
+                  textAlign: "center",
+                }}
+              >
+                {s.nombre === "Jardinero" ? "Jardinería" : s.nombre}
+              </Text>
+            </Pressable>
+          ))}
+      </View>
+      {service && (
+        <View style={{ gap: 12, paddingTop: 8 }}>
+          <Copy size={21}>{service}</Copy>
+          <Copy muted>
+            En esta primera versión, completá el pedido desde la web. El
+            formulario nativo es la próxima etapa.
+          </Copy>
+          <Button
+            title={user ? "Continuar en la web" : "Ingresar para continuar"}
+            onPress={() => (user ? openWeb("/panel-cliente") : setLogin(true))}
+          />
+        </View>
+      )}
+    </Page>
+  );
+}
+function JobRow({ job }: { job: Job }) {
+  const { colors } = useApp();
+  return (
+    <View
+      style={{
+        paddingVertical: 18,
+        borderBottomWidth: 1,
+        borderColor: colors.line,
+        gap: 6,
+      }}
+    >
+      <View style={styles.row}>
+        <Copy size={19}>{job.servicio}</Copy>
+        <Text style={{ fontSize: 13, color: colors.accent }}>
+          {job.estado.replace("_", " ")}
+        </Text>
+      </View>
+      <Copy muted>{job.descripcion || "Sin descripción"}</Copy>
+      {job.zona && (
+        <Copy muted size={14}>
+          {job.zona}
+        </Copy>
+      )}
+    </View>
+  );
+}
+export function Jobs() {
+  const { user, mode, colors } = useApp();
+  const r = useRemote<Job[]>("/api/pedidos", !!user);
+  if (!user) return <SignInPrompt />;
+  const rows = ownJobs(r.data || [], user, mode);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <FlatList
+        data={rows}
+        keyExtractor={(j) => j.id}
+        contentContainerStyle={{ padding: 24 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={r.loading}
+            onRefresh={r.reload}
+            tintColor={colors.accent}
+          />
+        }
+        ListHeaderComponent={
+          <>
+            <Title>Mis trabajos</Title>
+            <Copy muted>
+              {mode === "cliente"
+                ? "Lo que pediste para tu casa."
+                : "Tus trabajos asignados."}
+            </Copy>
+            {r.error && <ErrorBox text={r.error} retry={r.reload} />}
+          </>
+        }
+        renderItem={({ item }) => <JobRow job={item} />}
+        ListEmptyComponent={
+          !r.loading && !r.error ? (
+            <Empty
+              title="Tu próximo trabajo empieza acá"
+              body={
+                mode === "cliente"
+                  ? "Elegí un oficio desde Inicio para pedir un servicio."
+                  : "Cuando aceptes un trabajo lo vas a encontrar acá."
+              }
+            />
+          ) : undefined
+        }
+      />
+    </View>
+  );
+}
+export function Messages() {
+  const { user, mode, colors } = useApp();
+  const r = useRemote<Job[]>("/api/pedidos", !!user);
+  if (!user) return <SignInPrompt />;
+  const rows = ownJobs(r.data || [], user, mode).filter(
+    (j) => j.chat_habilitado,
+  );
+  return (
+    <Page>
+      <Title>Mensajes</Title>
+      {r.loading && <ActivityIndicator color={colors.accent} />}{" "}
+      {r.error && <ErrorBox text={r.error} retry={r.reload} />}{" "}
+      {!r.loading && !r.error && !rows.length && (
+        <Empty
+          title="Todavía no hay conversaciones"
+          body="El chat se habilita cuando se confirma un trabajo."
+        />
+      )}
+      {rows.map((j) => (
+        <View key={j.id} style={{ gap: 12 }}>
+          <JobRow job={j} />
+          <Button
+            secondary
+            title="Abrir conversación en la web"
+            onPress={() =>
+              openWeb(mode === "cliente" ? "/panel-cliente" : "/panel-socio")
+            }
+          />
+        </View>
+      ))}
+    </Page>
+  );
+}
+export function Wallet() {
+  const { user, colors } = useApp();
+  const r = useRemote<{ saldo_disponible: number; saldo_bloqueado: number }>(
+    "/api/custodia/me",
+    !!user,
+  );
+  if (!user) return <SignInPrompt />;
+  return (
+    <Page>
+      <Title>Billetera</Title>
+      <Copy muted>Pagos simulados · No se mueve dinero real</Copy>
+      {r.loading && <ActivityIndicator color={colors.accent} />}{" "}
+      {r.error && <ErrorBox text={r.error} retry={r.reload} />}{" "}
+      {r.data && (
+        <>
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              padding: 24,
+              borderRadius: 18,
+              gap: 8,
+              marginTop: 12,
+            }}
+          >
+            <Copy muted>Saldo disponible</Copy>
+            <Text
+              style={{ fontSize: 38, fontWeight: "600", color: colors.text }}
+            >
+              {money(Number(r.data.saldo_disponible || 0))}
+            </Text>
+          </View>
+          <View style={{ padding: 20, gap: 6 }}>
+            <Copy muted>Saldo bloqueado</Copy>
+            <Copy size={25}>{money(Number(r.data.saldo_bloqueado || 0))}</Copy>
+          </View>
+          <Button
+            secondary
+            title="Ver movimientos y retiros en la web"
+            onPress={() => openWeb("/reclamos")}
+          />
+        </>
+      )}
+    </Page>
+  );
+}
+export function Profile() {
+  const { user, colors, appearance, setAppearance, setLogin, signOut } =
+    useApp();
+  return (
+    <Page>
+      <Title>{user?.nombre || "Tu perfil"}</Title>
+      {user ? (
+        <>
+          <Copy muted>
+            {accountLabel(user)} · {user.email}
+          </Copy>
+          <Copy>
+            {user.estado === "pendiente"
+              ? "Perfil profesional en revisión"
+              : "Cuenta activa"}
+          </Copy>
+        </>
+      ) : (
+        <Button title="Iniciar sesión" onPress={() => setLogin(true)} />
+      )}
+      <View
+        style={{ height: 1, backgroundColor: colors.line, marginVertical: 12 }}
+      />
+      <Copy size={21}>Apariencia</Copy>
+      {(
+        [
+          ["light", "Claro"],
+          ["dark", "Oscuro"],
+          ["system", "Según el dispositivo"],
+        ] as const
+      ).map(([value, label]) => (
+        <Pressable
+          key={value}
+          accessibilityRole="radio"
+          accessibilityState={{ checked: appearance === value }}
+          onPress={() => setAppearance(value)}
+          style={[
+            styles.row,
+            {
+              paddingVertical: 16,
+              borderBottomWidth: 1,
+              borderColor: colors.line,
+            },
+          ]}
+        >
+          <Copy>{label}</Copy>
+          <Text style={{ color: colors.accent, fontSize: 22 }}>
+            {appearance === value ? "●" : "○"}
+          </Text>
+        </Pressable>
+      ))}
+      {!user && (
+        <View style={{ gap: 10, marginTop: 15 }}>
+          <Copy size={21}>Sumate a Chamba</Copy>
+          <Copy muted>
+            El registro nativo está en desarrollo. Por ahora podés completar
+            todos los pasos en la web.
+          </Copy>
+          <Button
+            secondary
+            title="Registrarme en la web"
+            onPress={() => openWeb("/registro")}
+          />
+        </View>
+      )}
+      <Button
+        secondary
+        title="Ayuda y reclamos en la web"
+        onPress={() => openWeb("/reclamos")}
+      />
+      {user && (
+        <Button
+          secondary
+          title="Cerrar sesión"
+          onPress={() => void signOut()}
+        />
+      )}
+      <Copy muted size={13}>
+        Chamba móvil · Versión de desarrollo 0.1
+      </Copy>
+    </Page>
+  );
+}

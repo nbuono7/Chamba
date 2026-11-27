@@ -1,0 +1,114 @@
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { useColorScheme } from "react-native";
+import { api, ApiError } from "./api";
+import { storage } from "./storage";
+import { User, Mode, canProvide } from "./domain";
+import { palettes, Appearance } from "./theme";
+function useAppState() {
+  const system = useColorScheme();
+  const [appearance, setAppearanceState] = useState<Appearance>("light");
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string>();
+  const [mode, setModeState] = useState<Mode>("cliente");
+  const [ready, setReady] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [login, setLogin] = useState(false);
+  const [sessionError, setSessionError] = useState("");
+  const dark =
+    appearance === "dark" || (appearance === "system" && system === "dark");
+  const colors = dark ? palettes.dark : palettes.light;
+  async function signOut() {
+    setUser(null);
+    setToken(undefined);
+    setModeState("cliente");
+    await storage.remove("session");
+  }
+  async function acceptSession(nextToken: string, nextUser: User) {
+    if (nextUser.tipo === "admin")
+      throw Error("La administración se gestiona desde la web.");
+    if (!["aprobado", "pendiente"].includes(nextUser.estado))
+      throw Error(
+        "Tu cuenta tiene acceso limitado. Gestioná su estado desde la web.",
+      );
+    await storage.set("session", nextToken);
+    setToken(nextToken);
+    setUser(nextUser);
+    setModeState(canProvide(nextUser) ? "profesional" : "cliente");
+    setLogin(false);
+    setSessionError("");
+  }
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const preference = await storage.get("appearance");
+        if (alive && ["system", "light", "dark"].includes(preference || ""))
+          setAppearanceState(preference as Appearance);
+        const saved = await storage.get("session");
+        if (saved) {
+          const rows = await api<User[]>("/api/usuarios", saved);
+          if (alive && rows[0]) await acceptSession(saved, rows[0]);
+        }
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401)
+          await storage.remove("session");
+        if (alive) setSessionError("Iniciá sesión para continuar.");
+      } finally {
+        if (alive) setReady(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+  async function request<T>(path: string, body?: unknown) {
+    try {
+      return await api<T>(path, token, body);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        await signOut();
+        setSessionError("Tu sesión cambió. Volvé a ingresar.");
+        setLogin(true);
+      }
+      throw e;
+    }
+  }
+  async function setAppearance(value: Appearance) {
+    setAppearanceState(value);
+    await storage.set("appearance", value);
+  }
+  function setMode(value: Mode) {
+    setModeState(
+      value === "profesional" && !canProvide(user) ? "cliente" : value,
+    );
+    setMenu(false);
+  }
+  return {
+    user,
+    token,
+    mode,
+    setMode,
+    ready,
+    colors,
+    dark,
+    appearance,
+    setAppearance,
+    menu,
+    setMenu,
+    login,
+    setLogin,
+    acceptSession,
+    signOut,
+    request,
+    sessionError,
+  };
+}
+type State = ReturnType<typeof useAppState>;
+const Context = createContext<State | null>(null);
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const value = useAppState();
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+export function useApp() {
+  return useContext(Context)!;
+}

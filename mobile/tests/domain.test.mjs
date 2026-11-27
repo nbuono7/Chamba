@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { canProvide, reviewNotice, ownJobs } from "../src/domain.ts";
+const pending = {
+  id: "1",
+  nombre: "Prueba",
+  email: "test@example.invalid",
+  tipo: "socio",
+  estado: "pendiente",
+};
+test("professional review permits only customer mode, with the correct account label", () => {
+  assert.equal(canProvide(pending), false);
+  assert.match(reviewNotice(pending), /Socio/);
+  assert.match(
+    reviewNotice({ ...pending, empresa: { razon_social: "Prueba SA" } }),
+    /Empresa/,
+  );
+  assert.equal(canProvide({ ...pending, estado: "aprobado" }), true);
+  for (const estado of ["rechazado", "suspendido", "baja"])
+    assert.equal(canProvide({ ...pending, estado }), false);
+  assert.equal(reviewNotice({ ...pending, estado: "aprobado" }), null);
+});
+test("customer and provider work lists never mix open opportunities with assigned work", () => {
+  const jobs = [
+    {
+      id: "a",
+      usuario_id: "1",
+      profesional_id: "2",
+      servicio: "Gas",
+      descripcion: "",
+      estado: "nuevo",
+    },
+    {
+      id: "b",
+      usuario_id: "2",
+      profesional_id: "1",
+      servicio: "Gas",
+      descripcion: "",
+      estado: "en_proceso",
+    },
+    {
+      id: "c",
+      usuario_id: "2",
+      servicio: "Gas",
+      descripcion: "",
+      estado: "nuevo",
+    },
+  ];
+  assert.deepEqual(
+    ownJobs(jobs, pending, "cliente").map((j) => j.id),
+    ["a"],
+  );
+  assert.deepEqual(
+    ownJobs(jobs, pending, "profesional").map((j) => j.id),
+    ["b"],
+  );
+});
