@@ -24,9 +24,10 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 - Consulta de pedidos por rol, lista de trabajos con chat habilitado y saldos reales del entorno simulado.
 - Estados de carga, errores, reintento y renovación manual de la lista de trabajos.
 
+- Registro nativo por pasos de Cliente, Socio y Empresa, con selección de fotos/documentos, múltiples especialidades para socios, matrículas y ARCA condicional. Confirmación y reenvío de código por email, con recuperación de verificación pendiente. Usa los endpoints existentes; los profesionales siguen pendientes de revisión.
+
 ## Pendiente antes de una beta funcional
 
-- Registro nativo completo de Cliente, Socio y Empresa (incluidos documentos, especialidades, matrículas, ARCA y verificación del correo).
 - Pedidos, ofertas, contraofertas y confirmaciones dentro de la app.
 - Chat nativo, notificaciones y detalle de trabajos.
 - Movimientos, retiros, códigos y reclamos nativos.
@@ -48,3 +49,7 @@ npx expo export --platform all --output-dir dist
 ```
 
 La exportación valida los bundles de JavaScript y recursos. No produce un APK/IPA firmado ni demuestra rendimiento o comportamiento en dispositivos reales.
+
+### Probar el registro
+
+Actualizar también package.json, package-lock.json y app.json; ejecutar `npm ci` y reiniciar Metro. Para probar sin crear cuentas reales, configurar `EXPO_PUBLIC_API_URL` con un backend de pruebas antes de iniciar Expo. No se crearon cuentas ni se enviaron correos durante la validación automática. Verificar en iOS y Android: registro de Cliente; Socio con Plomería y otra especialidad (ARCA obligatorio); Empresa sin campos individuales; cancelar selección de archivos; volver entre pasos; código incorrecto y reenvío; ingreso de un profesional pendiente en modo Cliente.

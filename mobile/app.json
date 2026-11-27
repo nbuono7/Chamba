@@ -17,7 +17,15 @@
     "plugins": [
       "expo-secure-store",
       "expo-router",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Eleg\u00ed las fotos para tu registro en Chamba.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "scheme": "chamba"
   }

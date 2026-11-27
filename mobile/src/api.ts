@@ -12,9 +12,10 @@ export async function api<T>(
   path: string,
   token?: string,
   body?: unknown,
+  timeoutMs = 30000,
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(BASE + path, {
       method: body ? "POST" : "GET",

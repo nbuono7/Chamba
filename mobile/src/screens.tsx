@@ -394,6 +394,7 @@ export function Wallet() {
   );
 }
 export function Profile() {
+  const { setRegister } = useApp();
   const { user, colors, appearance, setAppearance, setLogin, signOut } =
     useApp();
   return (
@@ -447,14 +448,10 @@ export function Profile() {
       {!user && (
         <View style={{ gap: 10, marginTop: 15 }}>
           <Copy size={21}>Sumate a Chamba</Copy>
-          <Copy muted>
-            El registro nativo está en desarrollo. Por ahora podés completar
-            todos los pasos en la web.
-          </Copy>
           <Button
             secondary
-            title="Registrarme en la web"
-            onPress={() => openWeb("/registro")}
+            title="Crear cuenta"
+            onPress={() => setRegister("create")}
           />
         </View>
       )}

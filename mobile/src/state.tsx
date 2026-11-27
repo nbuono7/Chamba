@@ -13,6 +13,7 @@ function useAppState() {
   const [mode, setModeState] = useState<Mode>("cliente");
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [register, setRegister] = useState<false | "create" | "verify">(false);
   const [login, setLogin] = useState(false);
   const [sessionError, setSessionError] = useState("");
   const dark =
@@ -96,6 +97,8 @@ function useAppState() {
     setAppearance,
     menu,
     setMenu,
+    register,
+    setRegister,
     login,
     setLogin,
     acceptSession,

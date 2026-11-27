@@ -1,4 +1,8 @@
-import React, { useState } from "react";
+import {
+  Registration,
+  type RegistrationHandle,
+} from "./registration/Registration";
+import React, { useRef, useState } from "react";
 import {
   Modal,
   View,
@@ -20,6 +24,13 @@ export function Overlays() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const registration = useRef<RegistrationHandle>(null);
+  function openRegistration(mode: "create" | "verify") {
+    setPassword("");
+    setError("");
+    app.setRegister(mode);
+    app.setLogin(false);
+  }
   async function login() {
     setError("");
     setBusy(true);
@@ -120,84 +131,104 @@ export function Overlays() {
         </View>
       </Modal>
       <Modal
-        visible={app.login}
+        visible={app.login || !!app.register}
         animationType="slide"
         onRequestClose={() => {
+          if (app.register) {
+            registration.current?.close();
+            return;
+          }
           if (!busy) {
             app.setLogin(false);
             setPassword("");
           }
         }}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-          >
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ padding: 24, gap: 18 }}
+        {app.register ? (
+          <Registration ref={registration} />
+        ) : (
+          <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+            <KeyboardAvoidingView
+              style={{ flex: 1 }}
+              behavior={Platform.OS === "ios" ? "padding" : "height"}
             >
-              <Pressable
-                accessibilityLabel="Cerrar ingreso"
-                disabled={busy}
-                onPress={() => {
-                  app.setLogin(false);
-                  setPassword("");
-                }}
-                style={{ alignSelf: "flex-end", padding: 12 }}
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ padding: 24, gap: 18 }}
               >
-                <Copy>Cerrar</Copy>
-              </Pressable>
-              <Title>Qué bueno verte.</Title>
-              <Copy muted>Usá tu cuenta de Chamba.</Copy>
-              <Copy>Email o usuario</Copy>
-              <TextInput
-                accessibilityLabel="Email o usuario"
-                autoCapitalize="none"
-                autoCorrect={false}
-                autoComplete="username"
-                value={identifier}
-                onChangeText={setIdentifier}
-                style={[
-                  styles.field,
-                  { color: colors.text, borderColor: colors.line },
-                ]}
-              />
-              <Copy>Contraseña</Copy>
-              <TextInput
-                accessibilityLabel="Contraseña"
-                autoCapitalize="none"
-                autoComplete="current-password"
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-                onSubmitEditing={() => {
-                  if (!busy && identifier && password) void login();
-                }}
-                style={[
-                  styles.field,
-                  { color: colors.text, borderColor: colors.line },
-                ]}
-              />
-              {(error || app.sessionError) && (
-                <View accessibilityRole="alert">
-                  <Copy>{error || app.sessionError}</Copy>
-                </View>
-              )}
-              <Button
-                title={busy ? "Ingresando…" : "Ingresar"}
-                disabled={busy || !identifier.trim() || !password}
-                onPress={() => void login()}
-              />
-              <Button
-                secondary
-                title="Recuperar acceso en la web"
-                onPress={() => openWeb("/login")}
-              />
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
+                <Pressable
+                  accessibilityLabel="Cerrar ingreso"
+                  disabled={busy}
+                  onPress={() => {
+                    app.setLogin(false);
+                    setPassword("");
+                  }}
+                  style={{ alignSelf: "flex-end", padding: 12 }}
+                >
+                  <Copy>Cerrar</Copy>
+                </Pressable>
+                <Title>Qué bueno verte.</Title>
+                <Copy muted>Usá tu cuenta de Chamba.</Copy>
+                <Copy>Email o usuario</Copy>
+                <TextInput
+                  accessibilityLabel="Email o usuario"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="username"
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  style={[
+                    styles.field,
+                    { color: colors.text, borderColor: colors.line },
+                  ]}
+                />
+                <Copy>Contraseña</Copy>
+                <TextInput
+                  accessibilityLabel="Contraseña"
+                  autoCapitalize="none"
+                  autoComplete="current-password"
+                  secureTextEntry
+                  value={password}
+                  onChangeText={setPassword}
+                  onSubmitEditing={() => {
+                    if (!busy && identifier && password) void login();
+                  }}
+                  style={[
+                    styles.field,
+                    { color: colors.text, borderColor: colors.line },
+                  ]}
+                />
+                {(error || app.sessionError) && (
+                  <View accessibilityRole="alert">
+                    <Copy>{error || app.sessionError}</Copy>
+                  </View>
+                )}
+                <Button
+                  title={busy ? "Ingresando…" : "Ingresar"}
+                  disabled={busy || !identifier.trim() || !password}
+                  onPress={() => void login()}
+                />
+                <Button
+                  secondary
+                  title="Crear cuenta"
+                  disabled={busy}
+                  onPress={() => openRegistration("create")}
+                />
+                <Button
+                  secondary
+                  title="Confirmar mi email"
+                  disabled={busy}
+                  onPress={() => openRegistration("verify")}
+                />
+                <Button
+                  secondary
+                  title="Recuperar acceso en la web"
+                  onPress={() => openWeb("/login")}
+                />
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        )}
       </Modal>
     </>
   );
