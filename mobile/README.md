@@ -28,9 +28,11 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 - Publicación nativa de pedidos: descripción, urgencia, dirección guardada o nueva, destinatario general o favorito, revisión y confirmación. Actualiza Mis trabajos al publicar. Ante una respuesta incierta, invita a revisar los pedidos antes de repetir el envío.
 
+- Ofertas nativas: cotización profesional, listado por trabajo, contraofertas de ambos roles y acuerdo de precio del profesional; sección Mis ofertas. Importes y comisión estimada usan la configuración del servidor. La contratación/pago del Cliente continúa explícitamente en la web.
+
 ## Pendiente antes de una beta funcional
 
-- Ofertas, contraofertas, diagnóstico asistido por IA y confirmaciones de trabajos dentro de la app.
+- Confirmación de contratación/pago, diagnóstico asistido por IA y cierre de trabajos dentro de la app.
 - Chat nativo, notificaciones y detalle de trabajos.
 - Movimientos, retiros, códigos y reclamos nativos.
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
@@ -59,3 +61,7 @@ Actualizar también package.json, package-lock.json y app.json; ejecutar `npm ci
 ### Probar pedidos
 
 En un backend de prueba: elegir rubro desde Inicio, describir el problema, seleccionar dirección y urgencia, revisar y publicar; comprobar Mis trabajos. Repetir como Socio/Empresa en modo Cliente (incluido pendiente), con un favorito y con una dirección nueva. Simular caída de red al publicar y comprobar que no se reenvíe automáticamente. El flujo no cobra ni acepta ofertas. El diagnóstico IA y sus fotos siguen pendientes de migración a la app.
+
+### Probar ofertas
+
+En cuentas de prueba: abrir Ver ofertas desde una oportunidad y cotizar; como Cliente abrir el pedido y contraofertar; volver al profesional, actualizar y acordar el precio. Comprobar que una cuenta pendiente no pueda cotizar y sí pueda negociar como Cliente en su propio pedido. Confirmación de contratación/pago, rechazo con penalización y reinicio de búsqueda siguen disponibles en la web. No se realizaron ofertas ni movimientos sobre cuentas reales durante las comprobaciones automáticas.

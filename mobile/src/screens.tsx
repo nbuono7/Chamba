@@ -8,6 +8,8 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
+import { OfferDetail } from "./offers/OfferDetail";
+import type { Offer } from "./offers/model";
 import { NewRequest } from "./requests/NewRequest";
 import { House } from "./House";
 import { SvgXml } from "react-native-svg";
@@ -116,11 +118,6 @@ export function Home() {
               body="Las nuevas oportunidades van a aparecer acá."
             />
           )}
-        <Button
-          title="Gestionar ofertas en la web"
-          secondary
-          onPress={() => openWeb("/panel-socio")}
-        />
       </Page>
     );
   return (
@@ -245,6 +242,7 @@ export function Home() {
   );
 }
 function JobRow({ job }: { job: Job }) {
+  const [detail, setDetail] = useState(false);
   const { colors } = useApp();
   return (
     <View
@@ -255,6 +253,7 @@ function JobRow({ job }: { job: Job }) {
         gap: 6,
       }}
     >
+      {detail && <OfferDetail job={job} close={() => setDetail(false)} />}
       <View style={styles.row}>
         <Copy size={19}>{job.servicio}</Copy>
         <Text style={{ fontSize: 13, color: colors.accent }}>
@@ -262,6 +261,7 @@ function JobRow({ job }: { job: Job }) {
         </Text>
       </View>
       <Copy muted>{job.descripcion || "Sin descripción"}</Copy>
+      <Button secondary title="Ver ofertas" onPress={() => setDetail(true)} />
       {job.zona && (
         <Copy muted size={14}>
           {job.zona}
@@ -273,6 +273,10 @@ function JobRow({ job }: { job: Job }) {
 export function Jobs() {
   const { user, mode, colors } = useApp();
   const r = useRemote<Job[]>("/api/pedidos", !!user);
+  const offers = useRemote<Offer[]>(
+    "/api/ofertas",
+    !!user && mode === "profesional",
+  );
   if (!user) return <SignInPrompt />;
   const rows = ownJobs(r.data || [], user, mode);
   return (
@@ -297,6 +301,40 @@ export function Jobs() {
                 : "Tus trabajos asignados."}
             </Copy>
             {r.error && <ErrorBox text={r.error} retry={r.reload} />}
+            {mode === "profesional" && (
+              <View style={{ gap: 12, paddingVertical: 18 }}>
+                <Copy size={22}>Mis ofertas</Copy>
+                {offers.loading && <ActivityIndicator color={colors.accent} />}
+                {offers.error && (
+                  <ErrorBox text={offers.error} retry={offers.reload} />
+                )}
+                {[
+                  ...new Set(
+                    (offers.data || [])
+                      .filter(
+                        (o) =>
+                          o.socio_id === user.id &&
+                          ["pendiente", "negociando"].includes(o.estado),
+                      )
+                      .map((o) => o.pedido_id),
+                  ),
+                ].map((id) => (
+                  <JobRow
+                    key={id}
+                    job={
+                      (r.data || []).find((j) => j.id === id) || {
+                        id,
+                        usuario_id: "",
+                        servicio: "Propuesta enviada",
+                        descripcion: "",
+                        estado: "",
+                      }
+                    }
+                  />
+                ))}
+                <Copy size={22}>Trabajos asignados</Copy>
+              </View>
+            )}
           </>
         }
         renderItem={({ item }) => <JobRow job={item} />}
