@@ -11,6 +11,8 @@ function useAppState() {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string>();
   const [mode, setModeState] = useState<Mode>("cliente");
+  const [jobsRevision, setJobsRevision] = useState(0);
+  const refreshJobs = () => setJobsRevision((value) => value + 1);
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
   const [register, setRegister] = useState<false | "create" | "verify">(false);
@@ -86,6 +88,8 @@ function useAppState() {
     setMenu(false);
   }
   return {
+    jobsRevision,
+    refreshJobs,
     user,
     token,
     mode,

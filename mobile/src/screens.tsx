@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
+import { NewRequest } from "./requests/NewRequest";
 import { House } from "./House";
 import { SvgXml } from "react-native-svg";
 import { useApp } from "./state";
@@ -31,7 +32,7 @@ export function useRemote<T>(path: string, enabled = true) {
     error: string;
   }>();
   const [revision, setRevision] = useState(0);
-  const key = JSON.stringify([path, app.token, revision]);
+  const key = JSON.stringify([path, app.token, revision, app.jobsRevision]);
   const request = useEffectEvent(() => app.request<T>(path));
   useEffect(() => {
     if (!enabled) return;
@@ -78,6 +79,7 @@ const iconKeys: Record<string, keyof typeof brand> = {
 };
 export function Home() {
   const { user, mode, colors, setLogin } = useApp();
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
   const [service, setService] = useState<string>();
   const catalog = useRemote<{ nombre: string; activa: boolean }[]>(
@@ -227,16 +229,15 @@ export function Home() {
             </Pressable>
           ))}
       </View>
+      {creating && service && user && (
+        <NewRequest service={service} close={() => setCreating(false)} />
+      )}
       {service && (
         <View style={{ gap: 12, paddingTop: 8 }}>
           <Copy size={21}>{service}</Copy>
-          <Copy muted>
-            En esta primera versión, completá el pedido desde la web. El
-            formulario nativo es la próxima etapa.
-          </Copy>
           <Button
-            title={user ? "Continuar en la web" : "Ingresar para continuar"}
-            onPress={() => (user ? openWeb("/panel-cliente") : setLogin(true))}
+            title={user ? "Pedir este servicio" : "Ingresar para continuar"}
+            onPress={() => (user ? setCreating(true) : setLogin(true))}
           />
         </View>
       )}
