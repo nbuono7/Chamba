@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import Svg, { Path } from "react-native-svg";
 import { api } from "../api";
 import { useApp } from "../state";
 import { Copy, Title, Button } from "../ui";
@@ -47,9 +47,9 @@ export function Notifications() {
         accessibilityRole="button"
         accessibilityLabel="Notificaciones"
         onPress={() => setOpen(true)}
-        style={{ padding: 14, marginRight: 8 }}
+        style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: 4, flexShrink: 0 }}
       >
-        <Ionicons name="notifications-outline" size={25} color={colors.text} />
+        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none"><Path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" stroke={colors.text} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>
         {rows.some((n) => !n.leida_at) && (
           <View
             style={{

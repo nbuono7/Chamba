@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { Conversations } from "./social/Chat";
+import { Folder } from "./social/Folder";
 import { ProfileInfo } from "./social/ProfileInfo";
 import { OfferDetail } from "./offers/OfferDetail";
 import type { Offer } from "./offers/model";
@@ -252,15 +253,17 @@ function JobRow({ job }: { job: Job }) {
         paddingVertical: 18,
         backgroundColor: job.es_favorito
           ? dark
-            ? "#392D13"
-            : "#FFF4D5"
+            ? "#30291C"
+            : "#FFFAEE"
           : colors.background,
-        borderLeftWidth: job.es_favorito ? 4 : 0,
+        borderWidth: job.es_favorito ? 1 : 0,
+        borderRadius: job.es_favorito ? 20 : 0,
+        marginVertical: job.es_favorito ? 6 : 0,
         borderLeftColor: "#B88A22",
-        paddingHorizontal: job.es_favorito ? 12 : 0,
+        paddingHorizontal: job.es_favorito ? 18 : 0,
         borderBottomWidth: 1,
-        borderColor: colors.line,
-        gap: 6,
+        borderColor: job.es_favorito ? (dark ? "#675333" : "#EBD9AA") : colors.line,
+        gap: 12,
       }}
     >
       {detail && <OfferDetail job={job} close={() => setDetail(false)} />}
@@ -270,7 +273,7 @@ function JobRow({ job }: { job: Job }) {
           {job.estado.replace("_", " ")}
         </Text>
       </View>
-      {job.es_favorito && <Copy>★ Este cliente te eligió como favorito</Copy>}
+      {job.es_favorito && <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Text style={{ color: dark ? "#EAC678" : "#967018", fontSize: 18 }}>★</Text><Copy size={13}>Sos uno de sus favoritos</Copy></View>}
       {job.urgencia === "Alta" && (
         <Copy>Urgencia alta: podés cobrar un poco más.</Copy>
       )}
@@ -439,7 +442,7 @@ export function Profile() {
       <View
         style={{ height: 1, backgroundColor: colors.line, marginVertical: 12 }}
       />
-      <Copy size={21}>Apariencia</Copy>
+      <Folder title="Apariencia" icon="contrast-outline">
       {(
         [
           ["light", "Claro"],
@@ -467,6 +470,7 @@ export function Profile() {
           </Text>
         </Pressable>
       ))}
+      </Folder>
       {!user && (
         <View style={{ gap: 10, marginTop: 15 }}>
           <Copy size={21}>Sumate a Chamba</Copy>

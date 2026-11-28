@@ -7,13 +7,13 @@ const jwt=require('jsonwebtoken');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../server.js'),'utf8');
 const client={id:'11111111-1111-4111-8111-111111111111',tipo:'cliente'},partner={id:'22222222-2222-4222-8222-222222222222',tipo:'socio'},stranger={id:'33333333-3333-4333-8333-333333333333',tipo:'cliente'},job='44444444-4444-4444-8444-444444444444';
 function harness(responses=[],current){
- const calls=[];let activeUser;
- const sandbox={console,Buffer,AbortSignal,setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret'},on(){}},
+ const calls=[];const storageCalls=[];let activeUser;
+ const sandbox={console,Buffer,AbortSignal,mockFetch:async(...args)=>{storageCalls.push(args);return {ok:true,json:async()=>({signedURL:"/storage/v1/object/sign/test"})};},setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret'},on(){}},
  require(name){if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
  mockSb:async(...args)=>{if(args[0].includes('&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad'))return current instanceof Error?Promise.reject(current):[current||{...activeUser,estado:'aprobado',email_verificado:true,session_version:0}];calls.push(args);const out=responses.shift();if(out instanceof Error)throw out;return out||[];}};
  const a=source.indexOf('const sb = async'),b=source.indexOf('function signToken',a);
- vm.runInNewContext(source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b),sandbox);
- return {calls,async request(verb,path,user,body){activeUser=user;let r=request(sandbox.module.exports)[verb](path);if(user)r=r.set('Authorization','Bearer '+jwt.sign({mfa:user.tipo==='admin',...user,sv:0},'test-secret'));if(body)r=r.send(body);return r;}};
+ vm.runInNewContext((source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b)).replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);
+ return {calls,storageCalls,async request(verb,path,user,body){activeUser=user;let r=request(sandbox.module.exports)[verb](path);if(user)r=r.set('Authorization','Bearer '+jwt.sign({mfa:user.tipo==='admin',...user,sv:0},'test-secret'));if(body)r=r.send(body);return r;}};
 }
 const chat={usuario_id:client.id,profesional_id:partner.id,chat_habilitado:true,revision:2};
 test('chat denies anonymous and unrelated users without reading messages',async()=>{
@@ -165,3 +165,19 @@ test('verified pending professionals log in and act only as customers',async()=>
 
 test('completed chat cannot be read even when legacy enabled flag remains true',async()=>{const h=harness([[{...chat,estado:'completado',codigo_usado:true}]]);const r=await h.request('get','/api/mensajes/'+job,client);assert.equal(r.status,403);assert.ok(h.calls.every(c=>!c[0].startsWith('mensajes')));});
 test('competitor prices use only the authenticated actor and delegate eligibility to the database',async()=>{const h=harness([[{precio_ofertado:1500,estado:'pendiente',propia:false}]]);const r=await h.request('get','/api/pedidos/'+job+'/ofertas-competencia',partner);assert.equal(r.status,200);assert.equal(h.calls[0][0],'rpc/chamba_competitor_offers');assert.equal(h.calls[0][2].p_actor,partner.id);assert.equal(h.calls[0][2].p_job,job);const denied=harness([new Error('no')]);assert.equal((await denied.request('get','/api/pedidos/'+job+'/ofertas-competencia',stranger)).status,403);});
+
+test('editable avatar is scoped to caller and never replaces verification evidence',async()=>{
+ const h=harness([[{id:client.id}]]);
+ const jpeg=Buffer.from([255,216,255,224,0,0,0,0]).toString('base64');
+ const r=await h.request('post','/api/perfil/foto',client,{foto:{data:jpeg,mime:'image/jpeg'}});
+ assert.equal(r.status,200);assert.equal(h.calls.length,1);assert.equal(h.calls[0][0],'usuarios?id=eq.'+client.id);
+ assert.deepEqual(Object.keys(h.calls[0][2]),['avatar_path']);assert.ok(h.calls[0][2].avatar_path.startsWith('avatares/'+client.id+'/'));
+ const read=harness([[{avatar_path:'own.jpg',foto_perfil_path:'verification.jpg'}]]);assert.equal((await read.request('get','/api/perfil/foto',client)).status,200);assert.ok(read.calls[0][0].includes(client.id));assert.ok(read.storageCalls[0][0].endsWith('/own.jpg'));
+});
+test('avatar rejects anonymous callers, forged owners and nonimages before writes',async()=>{
+ for(const body of [{foto:{data:'not-an-image',mime:'image/jpeg'}},{foto:{data:'JVBERi0=',mime:'application/pdf'}},{usuario_id:partner.id,foto:{data:'abc',mime:'image/jpeg'}}]){
+  const h=harness();assert.equal((await h.request('post','/api/perfil/foto',client,body)).status,400);assert.equal(h.calls.length,0);assert.equal(h.storageCalls.length,0);
+ }
+ const h=harness();assert.equal((await h.request('post','/api/perfil/foto',null,{})).status,401);
+ assert.equal((await h.request('patch','/api/usuarios/'+client.id,client,{avatar_path:'other-account.jpg'})).status,403);
+});

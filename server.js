@@ -20,6 +20,7 @@ app.use(['/api/usuarios/login','/api/verificar-codigo'],limited(30,15*60000));
 app.use(['/api/enviar-codigo','/api/usuarios/olvide-password','/api/usuarios/registro'],limited(10,15*60000));
 app.use(['/api/geocodificar','/api/geocodificar-buscar','/api/geocodificar-inverso'],limited(20));
 app.use('/api/analizar',limited(8,15*60000));
+app.post('/api/perfil/foto',limited(6,15*60000),express.json({limit:'12mb'}));
 app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad'],limited(6,15*60000));
 app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad','/api/analizar','/api/reclamos'],express.json({limit:'60mb'}));
 app.use(express.json({limit:'256kb'}));
@@ -483,6 +484,38 @@ app.get('/api/usuarios', auth, async (req, res) => {
   const tipo = req.query.tipo ? `&tipo=eq.${encodeURIComponent(req.query.tipo)}` : '';
   const propietario = req.usuario.tipo === 'admin' ? '' : `&id=eq.${encodeURIComponent(req.usuario.id)}`;
   res.json(await sb(`usuarios?select=id,nombre,email,telefono,tipo,estado,especialidad,dni,experiencia,matricula,matricula_organismo,nombre_usuario,nombre_usuario_actualizado_at,conversion_desde_cliente,trabajos_completados,promedio_estrellas,total_calificaciones,saldo_disponible,saldo_bloqueado,empresa,especialidades_detalle,created_at&order=created_at.desc${tipo}${propietario}`));
+});
+
+// Only the authenticated account can read/change its editable avatar.
+app.get('/api/perfil/foto', auth, async(req,res)=>{
+ try {
+  const [u]=await sb(`usuarios?id=eq.${req.usuario.id}&select=avatar_path,foto_perfil_path`);
+  if(!u)return res.status(404).json({error:'Cuenta no encontrada.'});
+  const path=u.avatar_path||u.foto_perfil_path;
+  const url=path?await firmarUrl('identificaciones',path):null;
+  if(path&&!url)return res.status(503).json({error:'No se pudo cargar la foto. Reintentá.'});
+  res.set('Cache-Control','no-store');res.json({url});
+ } catch {res.status(503).json({error:'No se pudo cargar la foto.'});}
+});
+app.post('/api/perfil/foto', auth, async(req,res)=>{
+ const file=req.body.foto;
+ if(Object.keys(req.body).some(k=>k!=='foto')||!file||typeof file.data!=='string'||!['image/jpeg','image/png','image/webp'].includes(file.mime))return res.status(400).json({error:'Elegí una imagen JPG, PNG o WebP.'});
+ const valid=validarArchivo(file.data,file.mime);
+ if(!valid.ok)return res.status(400).json({error:valid.error});
+ const path=`avatares/${req.usuario.id}/${crypto.randomUUID()}.${file.mime.split('/')[1]}`;
+ let writeStarted=false;
+ const lookup=`usuarios?id=eq.${req.usuario.id}&avatar_path=eq.${encodeURIComponent(path)}&select=id`;
+ try {
+  await subirArchivo('identificaciones',path,file.data,file.mime);
+  writeStarted=true;
+  const saved=await sb(`usuarios?id=eq.${req.usuario.id}`,'PATCH',{avatar_path:path});
+  if(!saved.length)throw Error('Cuenta no encontrada.');
+  res.json({ok:true});
+ } catch(e) {
+  const recovered=await recuperarCarga([path],lookup,writeStarted,e);
+  if(recovered)return res.json({ok:true});
+  res.status(503).json({error:'No pudimos confirmar el cambio. Actualizá el perfil antes de volver a intentar.'});
+ }
 });
 
 // Fotos de DNI y perfil de un Socio, solo para el admin (URLs firmadas, el bucket es privado)
@@ -1002,10 +1035,10 @@ app.get('/api/pedidos', auth, async (req, res) => {
       .filter(p => p.usuario_id === req.usuario.id && p.profesional_id && ['pagado', 'liberado'].includes(p.estado_pago))
       .map(p => p.profesional_id))];
     if (idsParaFoto.length) {
-      const socios = await sb(`usuarios?id=in.(${idsParaFoto.join(',')})&select=id,foto_perfil_path`);
+      const socios = await sb(`usuarios?id=in.(${idsParaFoto.join(',')})&select=id,foto_perfil_path,avatar_path`);
       const mapaFotos = {};
       for (const s of (Array.isArray(socios) ? socios : [])) {
-        mapaFotos[s.id] = s.foto_perfil_path ? await firmarUrl('identificaciones', s.foto_perfil_path) : null;
+        mapaFotos[s.id] = (s.avatar_path||s.foto_perfil_path) ? await firmarUrl('identificaciones', s.avatar_path||s.foto_perfil_path) : null;
       }
       resultado.forEach(p => {
         if (p.usuario_id === req.usuario.id && p.profesional_id && ['pagado', 'liberado'].includes(p.estado_pago)) {
@@ -1059,7 +1092,7 @@ app.get('/api/ofertas', auth, async (req, res) => {
     const ofertas = await sbAll(`ofertas?select=*&order=created_at.desc,id.asc${scope}${pedido_id}${socio_id}`);
     if (Array.isArray(ofertas) && ofertas.length) {
       const ids = [...new Set(ofertas.map(o => o.socio_id).filter(Boolean))];
-      const socios = ids.length ? await sb(`usuarios?id=in.(${ids.join(',')})&select=id,promedio_estrellas,trabajos_completados,foto_perfil_path,empresa`) : [];
+      const socios = ids.length ? await sb(`usuarios?id=in.(${ids.join(',')})&select=id,promedio_estrellas,trabajos_completados,foto_perfil_path,avatar_path,empresa`) : [];
       const mapa = {};
       (Array.isArray(socios) ? socios : []).forEach(s => mapa[s.id] = s);
 
@@ -1075,7 +1108,7 @@ app.get('/api/ofertas', auth, async (req, res) => {
         o.rep_promedio = s?.promedio_estrellas || 0;
         o.trabajos_completados = s?.trabajos_completados || 0;
         const job=mapaPedidos[o.pedido_id];const yaPagado=job && ['pagado','liberado'].includes(job.estado_pago) && job.profesional_id===o.socio_id && (job.usuario_id===req.usuario.id||req.usuario.tipo==='admin');
-        o.foto_perfil_url = (yaPagado && s?.foto_perfil_path) ? await firmarUrl('identificaciones', s.foto_perfil_path) : null;
+        o.foto_perfil_url = (yaPagado && (s?.avatar_path||s?.foto_perfil_path)) ? await firmarUrl('identificaciones', s.avatar_path||s.foto_perfil_path) : null;
       }
     }
     res.json(ofertas);

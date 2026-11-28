@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Alert, View } from "react-native";
+import { Alert, View, Image } from "react-native";
 import { useApp } from "../state";
 import { api } from "../api";
+import { Folder } from "./Folder";
+import { pickUpload } from "../registration/files";
+import type { Upload } from "../registration/model";
 import { Copy, Button } from "../ui";
 import { AddressField, Field } from "../registration/fields";
 import {
@@ -12,6 +15,8 @@ import {
 export function ProfileInfo() {
   const app = useApp();
   const { token, user } = app;
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [candidate, setCandidate] = useState<Upload>();
   const [locations, setLocations] = useState<Location[]>([]);
   const [favorites, setFavorites] = useState<Relation[]>([]);
   const [revision, setRevision] = useState(0);
@@ -28,9 +33,11 @@ export function ProfileInfo() {
     Promise.all([
       api<Location[]>("/api/ubicaciones", token),
       api<Relation[]>("/api/relaciones-socio", token),
+      api<{url:string|null}>("/api/perfil/foto", token),
     ])
-      .then(([l, f]) => {
+      .then(([l, f, picture]) => {
         if (active) {
+          setPhoto(picture.url);
           setLocations(l);
           setFavorites(f.filter((x) => x.tipo === "favorito"));
           setError("");
@@ -60,14 +67,6 @@ export function ProfileInfo() {
   }
   return (
     <View style={{ gap: 14 }}>
-      <Copy>Usuario: {user?.nombre_usuario || "—"}</Copy>
-      <Copy>Email: {user?.email}</Copy>
-      {!!user?.telefono && <Copy>Teléfono: {user.telefono}</Copy>}
-      {!!user?.especialidad && <Copy>Especialidades: {user.especialidad}</Copy>}
-      {!!user?.empresa && (
-        <Copy>Razón social: {user.empresa.razon_social}</Copy>
-      )}
-      <Copy size={22}>Mis ubicaciones</Copy>
       {!!error && (
         <>
           <Copy>{error}</Copy>
@@ -77,6 +76,26 @@ export function ProfileInfo() {
           />
         </>
       )}
+
+      <View style={{alignItems:"center",gap:12,paddingVertical:12}}>
+        {photo ? <Image source={{uri:photo}} accessibilityLabel="Foto de perfil" style={{width:96,height:96,borderRadius:48}} /> : <View style={{width:96,height:96,borderRadius:48,backgroundColor:app.colors.tint,alignItems:"center",justifyContent:"center"}}><Copy size={32}>{user?.nombre?.slice(0,1)}</Copy></View>}
+      </View>
+      <Folder title="Foto de perfil" icon="camera-outline">
+        {candidate && <Image source={{uri:`data:${candidate.mime};base64,${candidate.data}`}} accessibilityLabel="Vista previa de la nueva foto" style={{width:128,height:128,borderRadius:64,alignSelf:"center"}} />}
+        <Button secondary title={photo ? "Elegir otra foto" : "Agregar foto"} disabled={busy} onPress={()=>void run(async()=>{const file=await pickUpload(false);if(file)setCandidate(file);})}/>
+        {candidate && <><Button title="Guardar foto" disabled={busy} onPress={()=>void run(async()=>{await app.request("/api/perfil/foto",{foto:candidate});setCandidate(undefined);})}/><Button secondary title="Cancelar" disabled={busy} onPress={()=>setCandidate(undefined)}/></>}
+      </Folder>
+      <Folder title="Datos de mi cuenta" icon="person-outline">
+      <Copy>Nombre: {user?.nombre}</Copy>
+      <Copy>Usuario: {user?.nombre_usuario || "—"}</Copy>
+      <Copy>Email: {user?.email}</Copy>
+      {!!user?.telefono && <Copy>Teléfono: {user.telefono}</Copy>}
+      {!!user?.especialidad && <Copy>Especialidades: {user.especialidad}</Copy>}
+      {!!user?.empresa && (
+        <Copy>Razón social: {user.empresa.razon_social}</Copy>
+      )}
+      </Folder>
+      <Folder title="Mis ubicaciones" icon="location-outline">
       {locations.map((l) => (
         <View key={l.id} style={{ gap: 8, paddingVertical: 8 }}>
           <Copy>
@@ -185,7 +204,8 @@ export function ProfileInfo() {
           onPress={() => setAdding(true)}
         />
       )}
-      <Copy size={22}>Mis favoritos</Copy>
+      </Folder>
+      <Folder title="Mis favoritos" icon="star-outline">
       {!favorites.length && (
         <Copy muted>
           Agregá Socios o Empresas desde las ofertas de tus trabajos.
@@ -211,6 +231,7 @@ export function ProfileInfo() {
           />
         </View>
       ))}
+      </Folder>
     </View>
   );
 }
