@@ -965,11 +965,13 @@ app.get('/api/pedidos', auth, async (req, res) => {
     // Clientes que me bloquearon a mí (nunca debo ver sus pedidos — de forma confidencial, sin que ellos lo sepan)
     const bloqueosContraMi = await sb(`relaciones_socio?socio_id=eq.${req.usuario.id}&tipo=eq.bloqueado&select=cliente_id`);
     const clientesQueMeBloquearon = new Set(bloqueosContraMi.map(b => b.cliente_id));
+    const favoriteRows = req.usuario.tipo==='socio' ? await sb(`relaciones_socio?socio_id=eq.${req.usuario.id}&tipo=eq.favorito&select=cliente_id`) : [];
+    const favoriteClients = new Set(favoriteRows.map(r=>r.cliente_id));
 
     const resultado = [];
     for (const p of pedidos) {
       const esPropio = req.usuario.id === p.usuario_id || req.usuario.id === p.profesional_id;
-      if(esPropio){if(p.usuario_id===req.usuario.id&&p.oculto_cliente)continue;const copy={...p};if(req.usuario.id!==p.usuario_id)delete copy.codigo_verificacion;resultado.push(copy);continue;}
+      if(esPropio){if(p.usuario_id===req.usuario.id&&p.oculto_cliente)continue;const copy={...p,es_favorito:favoriteClients.has(p.usuario_id),chat_habilitado:!!p.chat_habilitado&&!p.codigo_usado&&!['completado','cancelado'].includes(p.estado)};if(req.usuario.id!==p.usuario_id)delete copy.codigo_verificacion;resultado.push(copy);continue;}
       if(req.usuario.tipo!=='socio'||p.estado!=='nuevo'||!splitServices(req.usuario.especialidad).includes(p.servicio))continue;
 
       // El cliente que publicó esto me bloqueó: nunca lo veo, sin ningún aviso
@@ -979,7 +981,7 @@ app.get('/api/pedidos', auth, async (req, res) => {
       if (p.socio_preferido_id) {
         if (p.socio_preferido_id !== req.usuario.id) continue;
         const sinCoordenadas=pick(p,['id','servicio','descripcion','estado','created_at','zona','urgencia','precio_sugerido_ia']);
-        resultado.push({ ...sinCoordenadas, distancia_km: null, es_favorito: true });
+        resultado.push({ ...sinCoordenadas, distancia_km: null, es_favorito: true, dirigido_favorito:true });
         continue;
       }
 
@@ -990,9 +992,11 @@ app.get('/api/pedidos', auth, async (req, res) => {
       }
       if (distancia_km === null || distancia_km > 15) continue; // fuera de rango o sin ubicación: no se muestra
       const sinCoordenadas=pick(p,['id','servicio','descripcion','estado','created_at','zona','urgencia','precio_sugerido_ia']);
-      resultado.push({ ...sinCoordenadas, distancia_km: Math.round(distancia_km * 10) / 10 });
+      resultado.push({ ...sinCoordenadas, distancia_km: Math.round(distancia_km * 10) / 10, es_favorito:favoriteClients.has(p.usuario_id) });
     }
 
+    const counterpartIds=[...new Set(resultado.filter(p=>p.profesional_id&&[p.usuario_id,p.profesional_id].includes(req.usuario.id)).map(p=>p.usuario_id===req.usuario.id?p.profesional_id:p.usuario_id))];
+    if(counterpartIds.length){const people=await sb(`usuarios?id=in.(${counterpartIds.join(',')})&select=id,nombre,empresa`);const names=new Map(people.map(p=>[p.id,p.empresa?.razon_social||p.nombre]));resultado.forEach(p=>{if(p.profesional_id&&[p.usuario_id,p.profesional_id].includes(req.usuario.id))p.interlocutor_nombre=names.get(p.usuario_id===req.usuario.id?p.profesional_id:p.usuario_id)||'Usuario';});}
     // Si sos el Cliente y ya pagaste, te mostramos la foto de perfil del Socio asignado (antes de pagar, nunca se manda)
     const idsParaFoto = [...new Set(resultado
       .filter(p => p.usuario_id === req.usuario.id && p.profesional_id && ['pagado', 'liberado'].includes(p.estado_pago))
@@ -1037,6 +1041,11 @@ app.patch('/api/pedidos/:id',auth,async(req,res)=>{
 app.delete('/api/pedidos/:id',auth,async(req,res)=>jobAction(req,res,req.usuario.tipo==='admin'?'admin_cancel':'archive'));
 
 app.post('/api/pedidos/:id/eliminar-admin',auth,soloAdmin,async(req,res)=>jobAction(req,res,'admin_cancel'));
+
+app.get('/api/pedidos/:id/ofertas-competencia',auth,async(req,res)=>{
+ if(!uuid(req.params.id))return res.status(400).json({error:'Pedido inválido.'});
+ try{res.json(await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id}));}catch{return res.status(403).json({error:'No podés consultar las ofertas de este trabajo.'});}
+});
 
 app.get('/api/ofertas', auth, async (req, res) => {
   try {
@@ -1095,10 +1104,11 @@ app.post('/api/pedidos/:id/verificar-codigo',auth,async(req,res)=>jobAction(req,
 app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
   try {
     const id = encodeURIComponent(req.params.pedido_id);
-    const [pedido] = await sb(`pedidos?id=eq.${id}&select=usuario_id,profesional_id,chat_habilitado,revision`);
+    const [pedido] = await sb(`pedidos?id=eq.${id}&select=usuario_id,profesional_id,chat_habilitado,revision,estado,codigo_usado`);
     if (!pedido || ![pedido.usuario_id, pedido.profesional_id].includes(req.usuario.id)) {
       return res.status(403).json({ error: 'No sos parte de esta conversación.' });
     }
+    if (pedido.codigo_usado || ['completado','cancelado'].includes(pedido.estado)) return res.status(403).json({error:'Esta conversación terminó y está cerrada permanentemente.'});
     if (!pedido.chat_habilitado) return res.status(403).json({ error: 'El chat se habilita después del pago.' });
     if(req.query.page==='true') {
       let cursor=null;
@@ -1269,7 +1279,9 @@ app.patch('/api/disputas/:id',auth,soloAdmin,async(req,res)=>{
 app.post('/api/relaciones-socio', auth, async (req, res) => {
   try {
     const { socio_id, tipo } = req.body;
-    if (!socio_id || !['favorito', 'bloqueado'].includes(tipo)) return res.status(400).json({ error: 'Datos inválidos.' });
+    if (!uuid(socio_id) || socio_id===req.usuario.id || !['favorito', 'bloqueado'].includes(tipo)) return res.status(400).json({ error: 'Datos inválidos.' });
+    const [target]=await sb(`usuarios?id=eq.${socio_id}&tipo=eq.socio&estado=eq.aprobado&select=id`);
+    if(!target)return res.status(400).json({error:'Elegí un socio o empresa habilitado.'});
     const existente = await sb(`relaciones_socio?cliente_id=eq.${req.usuario.id}&socio_id=eq.${socio_id}&select=id`);
     if (existente.length) {
       return res.json(await sb(`relaciones_socio?id=eq.${existente[0].id}`, 'PATCH', { tipo }));

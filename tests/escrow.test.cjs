@@ -13,6 +13,27 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await db.exec(fs.readFileSync(path.join(__dirname,'schema.sql'),'utf8'));await db.exec(fs.readFileSync(path.join(__dirname,'constraints.sql'),'utf8'));await db.exec('create extension unaccent;');
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
+
+ await t.test('favorites notify once, eligible competitors see anonymous prices and completed chats never reopen',async()=>{
+  const j=await job();const rival=await person('socio'), outsider=await person('socio');
+  await db.query("update ubicaciones set lat=0,lng=0 where usuario_id=$1",[outsider]);
+  await db.query("insert into relaciones_socio(cliente_id,socio_id,tipo) values($1,$2,'favorito')",[j.cli,j.soc]);
+  await db.query("update relaciones_socio set tipo='favorito' where cliente_id=$1 and socio_id=$2",[j.cli,j.soc]);
+  assert.equal(Number((await row("select count(*) n from notificaciones where usuario_id=$1 and titulo='Te eligieron como favorito'",[j.soc])).n),1);
+  let offers=await rpc('chamba_competitor_offers',[rival,j.jid]);assert.equal(offers.length,1);assert.equal(offers[0].precio_ofertado,10000);assert.equal(offers[0].propia,false);assert.equal('socio_id' in offers[0],false);assert.equal('socio_nombre' in offers[0],false);
+  await assert.rejects(rpc('chamba_competitor_offers',[outsider,j.jid]),/zona/);
+  await assert.rejects(rpc('chamba_competitor_offers',[j.cli,j.jid]),/consultar/);
+  await db.query("insert into relaciones_socio(cliente_id,socio_id,tipo) values($1,$2,'bloqueado')",[j.cli,rival]);
+  await assert.rejects(rpc('chamba_competitor_offers',[rival,j.jid]),/disponible/);
+  await db.query("delete from relaciones_socio where cliente_id=$1 and socio_id=$2",[j.cli,rival]);
+  await db.query("update pedidos set socio_preferido_id=$1 where id=$2",[j.soc,j.jid]);
+  await assert.rejects(rpc('chamba_competitor_offers',[rival,j.jid]),/disponible/);
+  await pay(j);await rpc('chamba_send_message',[j.cli,j.jid,id(),'Antes del código']);await finish(j);
+  assert.equal((await row('select chat_habilitado from pedidos where id=$1',[j.jid])).chat_habilitado,false);
+  for(const actor of [j.cli,j.soc])await assert.rejects(rpc('chamba_send_message',[actor,j.jid,id(),'Después']),/conversación/);
+  await db.query('update pedidos set chat_habilitado=true where id=$1',[j.jid]);assert.equal((await row('select chat_habilitado from pedidos where id=$1',[j.jid])).chat_habilitado,false);
+  await assert.rejects(rpc('chamba_competitor_offers',[rival,j.jid]),/consultar/);
+ });
  for(const company of [false,true])await t.test('pending '+(company?'company':'partner')+' can hire, chat and reclaim, but cannot provide work',async()=>{
  const j=await job();await db.query("update usuarios set tipo='socio',estado='pendiente',empresa=$1 where id=$2",[company?{razon_social:'Pending Company',cuit:'30712345671',representante:'Synthetic Representative'}:null,j.cli]);
  await pay(j);assert.equal((await custody(j)).cliente_id,j.cli);

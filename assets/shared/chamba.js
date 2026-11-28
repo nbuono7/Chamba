@@ -14,7 +14,7 @@ window.Chamba=(()=>{
  function quote(price){price=Math.round(Number(price)||0);const comision=Math.max(Math.round(price*config.comision_pct)/100,config.piso_comision);return {comision,neto:Math.max(0,price-comision)};}
  async function response(url,options={}){
   const r=await fetch(url,{...options,signal:options.signal||AbortSignal.timeout(85000)});
-  if(!r.ok){let data;try{data=await r.json();}catch{}throw Error(data?.error||'No se pudo completar la operación. Intentá nuevamente.');}
+  if(!r.ok){let data;try{data=await r.json();}catch{}throw Object.assign(Error(data?.error||'No se pudo completar la operación. Intentá nuevamente.'),{status:r.status});}
   return r;
  }
  const inflight=new Map();
@@ -82,7 +82,7 @@ window.Chamba=(()=>{
    }
    render(older);
   })();
-  try{await state.loading;}finally{state.loading=null;}
+  try{await state.loading;}catch(e){if(e.status===403){state.items=[];state.before=null;state.latest=null;const box=document.getElementById('chat-'+job);if(box){box.textContent='Esta conversación está cerrada.';box.closest('.chat-box')?.querySelectorAll('input,button').forEach(el=>el.disabled=true);}messages.delete(job);}throw e;}finally{state.loading=null;}
  }
  function labelFields(){
   document.querySelectorAll('label:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=label.parentElement?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='label-field-'+i;label.htmlFor=input.id;}});

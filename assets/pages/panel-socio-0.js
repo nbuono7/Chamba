@@ -199,12 +199,12 @@ function setBadge(id, count, pageId) {
 function renderDisponibles() {
   document.getElementById('lista-disponibles').innerHTML = Chamba.html(trabajosDisponibles.length
     ? trabajosDisponibles.map(t => `
-        <div class="trabajo-card nuevo">
-          <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)} ${t.es_favorito ? '<span class="badge" style="background:var(--teal-light);color:var(--teal-dark);margin-left:6px">⭐ Te eligieron como favorito</span>' : ''} ${t.urgencia === 'Alta' ? '<span class="badge" style="background:var(--red-light);color:var(--red);margin-left:6px">🔥 BONUS POR URGENCIA</span>' : ''}</div><div style="font-size:12px;color:var(--text-soft)">${Chamba.escape(fmtDate(t.created_at))}</div></div>
-          ${t.es_favorito ? `<div style="font-size:12px;color:var(--teal-dark);margin-bottom:4px">Este cliente te pidió el trabajo directamente a vos — solo vos lo ves.</div>` : ''}
+        <div class="trabajo-card nuevo ${t.es_favorito ? 'favorito' : ''}">
+          <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)} ${t.es_favorito ? '<span class="badge" style="background:var(--teal-light);color:var(--teal-dark);margin-left:6px">⭐ Te eligieron como favorito</span>' : ''} ${t.urgencia === 'Alta' ? '<span class="badge" style="background:var(--red-light);color:var(--red);margin-left:6px">Urgencia alta</span>' : ''}</div><div style="font-size:12px;color:var(--text-soft)">${Chamba.escape(fmtDate(t.created_at))}</div></div>
+          ${t.es_favorito ? `<div class="favorito-label">Este cliente te eligió como favorito.${t.dirigido_favorito ? ' Este pedido está dirigido únicamente a vos.' : ''}</div>` : ''}
           ${t.zona || t.distancia_km != null ? `<div style="font-size:12px;color:var(--teal-dark);font-weight:500;margin-bottom:4px">📍 ${Chamba.escape(t.zona||'Zona sin especificar')}${Chamba.escape(t.distancia_km != null ? ` · a ${t.distancia_km} km de tu zona de trabajo` : '')}</div>` : ''}
           <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
-          ${t.urgencia === 'Alta' ? `<div style="font-size:12px;color:var(--red);margin-bottom:6px">⚠️ El cliente necesita que esto se resuelva rápido — podés cobrar un poco más por la prioridad.</div>` : ''}
+          ${t.urgencia === 'Alta' ? `<div style="font-size:12px;color:var(--red);margin-bottom:6px">Urgencia alta: podés cobrar un poco más.</div>` : ''}
           ${t.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido al cliente: <strong>${Chamba.escape(fmt(t.precio_sugerido_ia))}</strong><br>Tu parte: <strong>${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).neto))}</strong> · ChamBA: ${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).comision))} (13%, mínimo $1.000)</div>` : ''}
           <div id="form-${Chamba.escape(t.id)}" style="display:none" class="oferta-form">
             <div class="form-group" style="margin-bottom:8px"><label>Tu precio (lo que el cliente paga)</label><input type="number" id="precio-${Chamba.escape(t.id)}" placeholder="Ej: 15000" ${Chamba.bind("input",function(event){calcNeto(`${t.id}`)})}/></div>
@@ -214,7 +214,7 @@ function renderDisponibles() {
               <button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){document.getElementById(`form-${t.id}`).style.display='none'})}>Cancelar</button>
             </div>
           </div>
-          <div style="margin-top:10px"><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){toggleForm(`${t.id}`)})}>💼 Hacer oferta</button></div>
+          <div><button type="button" class="btn btn-ghost btn-sm" data-competencia="${Chamba.escape(t.id)}">Ver precios de otras ofertas</button></div><div style="margin-top:10px"><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){toggleForm(`${t.id}`)})}>💼 Hacer oferta</button></div>
         </div>`).join('')
     : `<div class="empty">No hay trabajos de <strong>${Chamba.escape(usuario.especialidad||'tu especialidad')}</strong> disponibles ahora.</div>`);
 }
@@ -226,7 +226,7 @@ function renderMisOfertas() {
     const cancelado = o.estado === 'rechazada' || pedido?.estado === 'cancelado';
     const clienteContraoferto = o.ultima_oferta_de === 'cliente' && o.estado === 'negociando';
     const esperandoCliente = o.ultima_oferta_de === 'socio' && o.estado === 'negociando';
-    return `<div class="trabajo-card ${Chamba.escape(cancelado?'':'')}" style="position:relative">
+    return `<div class="trabajo-card ${pedido?.es_favorito ? 'favorito' : ''}" style="position:relative">
       ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarOferta(`${o.id}`)})}>Eliminar</button></div>` : ''}
       <div class="trabajo-header">
         <div class="trabajo-servicio">${Chamba.escape(pedido ? pedido.servicio : 'Trabajo')}</div>
@@ -235,6 +235,7 @@ function renderMisOfertas() {
       <div class="trabajo-desc">${Chamba.escape(pedido ? pedido.descripcion||'' : '')}</div>
       <div style="font-size:15px;font-weight:600;margin-bottom:6px">Tu oferta: <span style="color:var(--teal-dark)">${Chamba.escape(fmt(o.precio_ofertado))}</span></div>
       <div style="font-size:13px;color:var(--text-soft)">Tu parte: ${Chamba.escape(fmt(o.precio_neto))} · Comisión: ${Chamba.escape(fmt(o.comision))}</div>
+      ${!cancelado && pedido?.estado === 'nuevo' ? `<button type="button" class="btn btn-ghost btn-sm" data-competencia="${Chamba.escape(o.pedido_id)}">Ver precios de otras ofertas</button><button type="button" class="btn btn-ghost btn-sm" data-editar-oferta="${Chamba.escape(o.id)}" data-precio="${Chamba.escape(o.precio_ofertado)}">Editar mi oferta</button>` : ''}
       ${clienteContraoferto ? `
         <div class="neg-box">
           <div style="font-size:13px;font-weight:600;color:var(--amber);margin-bottom:6px">💬 El cliente propuso: <strong>${Chamba.escape(fmt(o.precio_ofertado))}</strong></div>
@@ -255,7 +256,7 @@ function renderMisOfertas() {
 }
 
 function renderCardProceso(t) {
-  return `<div class="trabajo-card asignado">
+  return `<div class="trabajo-card asignado ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
@@ -289,7 +290,7 @@ function renderCardProceso(t) {
 }
 
 function renderCardCompletado(t) {
-  return `<div class="trabajo-card">
+  return `<div class="trabajo-card ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Cobrado: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
