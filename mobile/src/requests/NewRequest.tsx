@@ -1,8 +1,11 @@
+import { pickUpload } from "../registration/files";
+import type { Upload } from "../registration/model";
 import { Back } from "../social/Back";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -40,6 +43,7 @@ export function NewRequest({
     urgencia: "Media",
     socio_preferido_id: "",
   });
+  const [photos, setPhotos] = useState<Upload[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [relations, setRelations] = useState<Relation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +108,7 @@ export function NewRequest({
   }
   function leave() {
     if (lock.current) return;
-    if ((stage === "edit" || stage === "review") && draft.descripcion.trim()) {
+    if ((stage === "edit" || stage === "review") && (draft.descripcion.trim() || photos.length)) {
       Alert.alert("¿Salir del pedido?", "Se perderá el borrador.", [
         { text: "Seguir", style: "cancel" },
         { text: "Salir", style: "destructive", onPress: close },
@@ -138,7 +142,7 @@ export function NewRequest({
     await run(async () => {
       const body = requestPayload(draft, locations, relations);
       try {
-        await app.request("/api/pedidos", body);
+        await app.request("/api/pedidos", {...body, fotos:photos});
       } catch (e) {
         if (!(e instanceof ApiError) || e.status >= 500) {
           move("uncertain");
@@ -230,6 +234,9 @@ export function NewRequest({
                     setDraft((d) => ({ ...d, descripcion }))
                   }
                 />
+                <Copy>Fotos del problema (opcional)</Copy>
+                <View style={{flexDirection:"row",flexWrap:"wrap",gap:12}}>{photos.map((p,i)=><View key={i} style={{gap:6,width:140}}><Image source={{uri:`data:${p.mime};base64,${p.data}`}} accessibilityLabel={`Foto ${i+1}`} style={{width:140,height:110,borderRadius:14}}/><Button secondary title="Quitar foto" disabled={busy} onPress={()=>setPhotos(rows=>rows.filter((_,n)=>n!==i))}/></View>)}</View>
+                <Button secondary title={`Agregar foto (${photos.length}/4)`} disabled={busy || photos.length>=4} onPress={()=>void run(async()=>{const file=await pickUpload(false);if(file)setPhotos(rows=>[...rows,file].slice(0,4));})}/>
                 <Copy>Urgencia</Copy>
                 <Copy muted>
                   Una urgencia más alta puede resultar más costosa.
@@ -374,6 +381,7 @@ export function NewRequest({
                 <Title>Revisá tu pedido</Title>
                 <Copy size={22}>{service}</Copy>
                 <Copy>{draft.descripcion.trim()}</Copy>
+                <Copy muted>{photos.length} fotos adjuntas</Copy>
                 <Copy>Urgencia: {draft.urgencia}</Copy>
                 <Copy>
                   {selected?.etiqueta} · {selected?.direccion}

@@ -63,3 +63,10 @@ test('chat only remains open during an active job before the code',()=>{
  assert.equal(chatOpen({estado:'en_proceso',chat_habilitado:true,codigo_usado:true}),false);
  assert.equal(chatOpen({estado:'en_proceso',chat_habilitado:false}),false);
 });
+
+test('completed conversations are readable but never writable', async()=>{
+ const {chatOpen,chatReadable}=await import('../src/domain.ts');
+ const completed={profesional_id:'p',revision:1,estado:'completado',chat_habilitado:false,codigo_usado:true};
+ assert.equal(chatReadable(completed),true);assert.equal(chatOpen(completed),false);
+ assert.equal(chatReadable({...completed,estado:'cancelado',revision:0,codigo_usado:false}),false);
+});

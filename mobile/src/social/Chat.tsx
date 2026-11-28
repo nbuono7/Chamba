@@ -13,7 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { randomUUID } from "expo-crypto";
 import { api, ApiError } from "../api";
 import { useApp } from "../state";
-import { chatOpen, type Job } from "../domain";
+import { chatOpen, chatReadable, type Job } from "../domain";
 import { Copy, Button, Title, Page, SignInPrompt } from "../ui";
 import { Field } from "../registration/fields";
 import { Back } from "./Back";
@@ -29,6 +29,7 @@ type MessagePage = {
   latest?: string;
   reset?: boolean;
   revision: number;
+  read_only?: boolean;
   has_more_after?: boolean;
 };
 export function Conversations() {
@@ -42,13 +43,13 @@ export function Conversations() {
     let active = true;
     const load = () => {
       if (AppState.currentState !== "active") return;
-      void api<Job[]>("/api/pedidos", token)
+      void api<Job[]>("/api/conversaciones", token)
         .then((rows) => {
           if (active) {
             setJobs(
               rows.filter(
                 (j) =>
-                  chatOpen(j) &&
+                  chatReadable(j) &&
                   [j.usuario_id, j.profesional_id].includes(user.id),
               ),
             );
@@ -71,7 +72,7 @@ export function Conversations() {
     <Page>
       <Title>Mensajes</Title>
       <Copy muted>
-        Las conversaciones se cierran definitivamente al confirmar el código.
+        Los trabajos terminados conservan su conversación en modo lectura.
       </Copy>
       <Button
         secondary
@@ -79,7 +80,7 @@ export function Conversations() {
         onPress={() => setRevision((v) => v + 1)}
       />
       {!!error && <Copy>{error}</Copy>}
-      {!jobs.length && !error && <Copy>No hay conversaciones activas.</Copy>}
+      {!jobs.length && !error && <Copy>Todavía no tenés conversaciones.</Copy>}
       {jobs.map((job) => (
         <Pressable
           key={job.id}
@@ -108,7 +109,7 @@ export function Conversations() {
           </View>
           <View style={{ flex: 1 }}>
             <Copy size={19}>{job.interlocutor_nombre || "Conversación"}</Copy>
-            <Copy muted>{job.servicio}</Copy>
+            <Copy muted>{job.servicio}{!chatOpen(job) ? " · Finalizada" : ""}</Copy>
           </View>
         </Pressable>
       ))}
@@ -131,6 +132,8 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
   const [before, setBefore] = useState<string>();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [readOnly, setReadOnly] = useState(!chatOpen(job));
+  const readOnlyRef = useRef(!chatOpen(job));
   const [closed, setClosed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [older, setOlder] = useState(false);
@@ -167,6 +170,7 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
             setRows([]);
             return;
           }
+          if(page.read_only){readOnlyRef.current=true;setReadOnly(true);}
           assignment = page.revision;
           if (!latest) setBefore(page.next_before);
           setRows((current) =>
@@ -205,7 +209,7 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
     };
   }, [job.id, token]);
   async function send() {
-    if (sending.current || closed || !text.trim()) return;
+    if (sending.current || closed || readOnlyRef.current || !text.trim()) return;
     sending.current = true;
     setBusy(true);
     setError("");
@@ -252,7 +256,7 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
           <View style={{ paddingHorizontal: 20 }}>
             <Back onPress={close} />
             <Copy size={22}>{job.interlocutor_nombre || "Conversación"}</Copy>
-            <Copy muted>{job.servicio}</Copy>
+            <Copy muted>{job.servicio}{!chatOpen(job) ? " · Finalizada" : ""}</Copy>
           </View>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }}>
             {before && !closed && (
@@ -328,7 +332,8 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
             )}
             {!!error && <Copy>{error}</Copy>}
           </ScrollView>
-          {!closed && (
+          {readOnly && !closed && <View style={{padding:16}}><Copy muted>Trabajo terminado. Podés leer la conversación, pero ya no enviar mensajes.</Copy></View>}
+          {!closed && !readOnly && (
             <View style={{ padding: 16, gap: 10 }}>
               <Field
                 label="Mensaje"

@@ -21,6 +21,7 @@ app.use(['/api/enviar-codigo','/api/usuarios/olvide-password','/api/usuarios/reg
 app.use(['/api/geocodificar','/api/geocodificar-buscar','/api/geocodificar-inverso'],limited(20));
 app.use('/api/analizar',limited(8,15*60000));
 app.post('/api/perfil/foto',limited(6,15*60000),express.json({limit:'12mb'}));
+app.post('/api/pedidos',limited(12,15*60000),express.json({limit:'48mb'}));
 app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad'],limited(6,15*60000));
 app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad','/api/analizar','/api/reclamos'],express.json({limit:'60mb'}));
 app.use(express.json({limit:'256kb'}));
@@ -1055,6 +1056,9 @@ app.get('/api/pedidos', auth, async (req, res) => {
 
 app.post('/api/pedidos',auth,async(req,res)=>{
  const {servicio,ubicacion_id,socio_preferido_id}=req.body;
+ const photos=req.body.fotos||[];
+ if(!Array.isArray(photos)||photos.length>4)return res.status(400).json({error:'Podés agregar hasta 4 fotos.'});
+ for(const file of photos){if(!file||typeof file.data!=='string'||!['image/jpeg','image/png','image/webp'].includes(file.mime))return res.status(400).json({error:'Elegí fotos JPG, PNG o WebP.'});const v=validarArchivo(file.data,file.mime);if(!v.ok)return res.status(400).json({error:v.error});}
  if(!uuid(ubicacion_id))return res.status(400).json({error:'Elegí una ubicación.'});
  const active=await sb(`especialidades?nombre=eq.${encodeURIComponent(servicio)}&activa=eq.true&select=id`);
  if(!active.length)return res.status(400).json({error:'Servicio no disponible.'});
@@ -1064,7 +1068,20 @@ app.post('/api/pedidos',auth,async(req,res)=>{
  const body={usuario_id:req.usuario.id,servicio,descripcion:textValue(req.body.descripcion,6000),estado:'nuevo',urgencia:['Alta','Media','Baja'].includes(req.body.urgencia)?req.body.urgencia:'Media',lat:u.lat,lng:u.lng,zona:u.zona||u.etiqueta,direccion:[u.direccion,u.piso_depto,u.referencias].filter(Boolean).join(' — ')};
  if(socio_preferido_id)body.socio_preferido_id=socio_preferido_id;
  if(Number.isFinite(req.body.precio_sugerido_ia)&&req.body.precio_sugerido_ia>=0)body.precio_sugerido_ia=req.body.precio_sugerido_ia;
- const data=await sb('pedidos','POST',body);emailPedidoRecibido(req.usuario.nombre,req.usuario.email,servicio).catch(e=>console.error('Email de pedido no enviado'));res.json(data);
+ const uploads=[];let writeStarted=false;
+ if(photos.length)body.id=crypto.randomUUID();
+ try {
+  for(const f of photos){const path=`pedidos/${req.usuario.id}/${body.id}/${crypto.randomUUID()}.${f.mime.split('/')[1]}`;uploads.push(path);await subirArchivo('identificaciones',path,f.data,f.mime);}
+  if(photos.length)body.fotos_paths=uploads;
+  writeStarted=true;
+  const data=await sb('pedidos','POST',body);emailPedidoRecibido(req.usuario.nombre,req.usuario.email,servicio).catch(e=>console.error('Email de pedido no enviado'));res.json(data);
+ }catch(e){
+  if(!photos.length)throw e;
+  const saved=await recuperarCarga(uploads,`pedidos?id=eq.${body.id}&usuario_id=eq.${req.usuario.id}&select=id`,writeStarted,e);
+  if(saved)return res.json([saved]);
+  res.status(503).json({error:'No pudimos confirmar la publicación. Revisá Mis trabajos antes de volver a enviar.'});
+ }
+
 });
 app.patch('/api/pedidos/:id',auth,async(req,res)=>{
  if(Object.keys(req.body).length!==1||req.body.estado!=='cancelado')return res.status(403).json({error:'Usá la acción correspondiente para modificar este trabajo.'});
@@ -1134,6 +1151,29 @@ app.post('/api/pedidos/:id/buscar-otro-socio',auth,async(req,res)=>jobAction(req
 
 app.post('/api/pedidos/:id/verificar-codigo',auth,async(req,res)=>jobAction(req,res,'finish',req.params.id,{codigo:String(req.body.codigo||'')}));
 
+app.get('/api/conversaciones',auth,async(req,res)=>{
+ try {
+  const id=req.usuario.id;
+  const rows=await sbAll(`pedidos?or=(usuario_id.eq.${id},profesional_id.eq.${id})&revision=gt.0&select=id,usuario_id,profesional_id,servicio,estado,revision,chat_habilitado,codigo_usado,created_at&order=created_at.desc`);
+  const ids=[...new Set(rows.map(p=>p.usuario_id===id?p.profesional_id:p.usuario_id).filter(Boolean))];
+  const users=ids.length?await sb(`usuarios?id=in.(${ids.join(',')})&select=id,nombre,empresa`):[];
+  const names=new Map(users.map(u=>[u.id,u.empresa?.razon_social||u.nombre]));
+  res.json(rows.map(p=>({...p,interlocutor_nombre:names.get(p.usuario_id===id?p.profesional_id:p.usuario_id)||'Usuario'})));
+ }catch{res.status(503).json({error:'No pudimos cargar las conversaciones.'});}
+});
+app.get('/api/pedidos/:id/fotos',auth,async(req,res)=>{
+ try {
+  const [p]=await sb(`pedidos?id=eq.${req.params.id}&select=usuario_id,profesional_id,fotos_paths`);
+  if(!p)return res.status(404).json({error:'Pedido no encontrado.'});
+  if(![p.usuario_id,p.profesional_id].includes(req.usuario.id)){
+   try{await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id});}catch{return res.status(403).json({error:'No tenés acceso a las fotos de este trabajo.'});}
+  }
+  const urls=await Promise.all((p.fotos_paths||[]).map(path=>firmarUrl('identificaciones',path)));
+  if(urls.some(u=>!u))return res.status(503).json({error:'No pudimos cargar las fotos.'});
+  res.json(urls);
+ }catch{res.status(503).json({error:'No pudimos cargar las fotos.'});}
+});
+
 app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
   try {
     const id = encodeURIComponent(req.params.pedido_id);
@@ -1141,8 +1181,8 @@ app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
     if (!pedido || ![pedido.usuario_id, pedido.profesional_id].includes(req.usuario.id)) {
       return res.status(403).json({ error: 'No sos parte de esta conversación.' });
     }
-    if (pedido.codigo_usado || ['completado','cancelado'].includes(pedido.estado)) return res.status(403).json({error:'Esta conversación terminó y está cerrada permanentemente.'});
-    if (!pedido.chat_habilitado) return res.status(403).json({ error: 'El chat se habilita después del pago.' });
+    const readOnly=!!pedido.codigo_usado||['completado','cancelado'].includes(pedido.estado);
+    if (!pedido.chat_habilitado && !(readOnly && pedido.profesional_id && pedido.revision>0)) return res.status(403).json({ error: 'El chat se habilita después del pago.' });
     if(req.query.page==='true') {
       let cursor=null;
       const direction=req.query.before?'before':req.query.after?'after':null;
@@ -1162,7 +1202,7 @@ app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
       const more=rows.length>50,items=rows.slice(0,50);
       if(sort==='desc')items.reverse();
       const encode=m=>m?Buffer.from(JSON.stringify({at:m.created_at,id:m.id,revision:pedido.revision})).toString('base64url'):null;
-      return res.json({messages:items,revision:pedido.revision,next_before:direction!=='after'&&more?encode(items[0]):null,latest:encode(items.at(-1)),has_more_after:direction==='after'&&more});
+      return res.json({messages:items,read_only:readOnly,revision:pedido.revision,next_before:direction!=='after'&&more?encode(items[0]):null,latest:encode(items.at(-1)),has_more_after:direction==='after'&&more});
     }
     res.json(await sbAll(`mensajes?pedido_id=eq.${id}&revision=eq.${pedido.revision}&select=*&order=created_at.asc,id.asc`));
   }

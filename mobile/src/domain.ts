@@ -19,6 +19,7 @@ export type Job = {
   estado: string;
   chat_habilitado?: boolean;
   codigo_usado?: boolean;
+  revision?: number;
   interlocutor_nombre?: string;
   es_favorito?: boolean;
   dirigido_favorito?: boolean;
@@ -61,4 +62,8 @@ export function chatOpen(job: Job) {
     !job.codigo_usado &&
     job.estado === "en_proceso"
   );
+}
+
+export function chatReadable(job: Job) {
+ return chatOpen(job) || (!!job.profesional_id && (job.revision || 0)>0 && (!!job.codigo_usado || ["completado","cancelado"].includes(job.estado)));
 }

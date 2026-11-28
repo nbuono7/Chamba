@@ -70,7 +70,7 @@ En cuentas de prueba: abrir Ver ofertas desde una oportunidad y cotizar; como Cl
 
 - Elegir un favorito desde el nuevo pedido; agregarlos desde las ofertas y quitarlos desde Perfil.
 - Campana de notificaciones; aviso al profesional elegido como favorito. Los pedidos de sus clientes favoritos se destacan en dorado, incluso si no son exclusivos.
-- Mensajes muestra conversaciones con el nombre de la otra persona. El código de finalización cierra el chat permanentemente en el servidor.
+- Mensajes muestra conversaciones con el nombre de la otra persona. El código de finalización bloquea nuevos mensajes; el historial sigue disponible en modo lectura, también en trabajos archivados.
 - Perfil muestra datos de la cuenta y permite agregar, quitar y elegir la ubicación principal.
 - Profesionales habilitados pueden comparar precios y editar su oferta antes de la aceptación/pago. No se muestran identidades de competidores.
 
@@ -81,3 +81,5 @@ Descargar nuevamente la rama `mobile/expo-foundation`, extraerla en una carpeta 
 ### Verificación manual pendiente en dispositivo
 
 Con cuentas y pedidos de prueba: marcar un profesional como favorito, comprobar su notificación y el dorado; pedirle un trabajo; comparar dos ofertas y editar una antes de aceptar; verificar que no se puede editar después. Probar chat en ambos teléfonos, desconectar/reconectar durante un envío y finalizar mediante código: debe desaparecer de Mensajes y bloquear nuevos mensajes. Revisar direcciones y modos claro/oscuro en iPhone y Android. Las pruebas automáticas y la exportación no sustituyen estas pruebas en celulares reales.
+
+Los pedidos admiten hasta cuatro fotos privadas (JPG, PNG o WebP, hasta 8 MB cada una). Se pueden revisar y quitar antes de publicar; el detalle permite ampliarlas. Sólo las partes del trabajo y los profesionales habilitados para cotizar pueden verlas.

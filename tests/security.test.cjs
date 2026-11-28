@@ -163,7 +163,14 @@ test('verified pending professionals log in and act only as customers',async()=>
  const admin=harness([],{...pending,tipo:'admin'});assert.equal((await admin.request('get','/api/pedidos',{...partner,tipo:'admin'})).status,401);
 });
 
-test('completed chat cannot be read even when legacy enabled flag remains true',async()=>{const h=harness([[{...chat,estado:'completado',codigo_usado:true}]]);const r=await h.request('get','/api/mensajes/'+job,client);assert.equal(r.status,403);assert.ok(h.calls.every(c=>!c[0].startsWith('mensajes')));});
+test('completed conversations remain readable only to participants with sending marked read-only',async()=>{
+ for(const user of [client,partner]){
+  const h=harness([[{...chat,estado:'completado',codigo_usado:true,chat_habilitado:false}],[{id:job,contenido:'Historial',created_at:'2026-11-01T12:00:00Z'}]]);
+  const r=await h.request('get','/api/mensajes/'+job+'?page=true',user);assert.equal(r.status,200);assert.equal(r.body.read_only,true);assert.equal(r.body.messages[0].contenido,'Historial');
+ }
+ const h=harness([[{...chat,estado:'completado',chat_habilitado:false}]]);assert.equal((await h.request('get','/api/mensajes/'+job,stranger)).status,403);assert.equal(h.calls.length,1);
+});
+
 test('competitor prices use only the authenticated actor and delegate eligibility to the database',async()=>{const h=harness([[{precio_ofertado:1500,estado:'pendiente',propia:false}]]);const r=await h.request('get','/api/pedidos/'+job+'/ofertas-competencia',partner);assert.equal(r.status,200);assert.equal(h.calls[0][0],'rpc/chamba_competitor_offers');assert.equal(h.calls[0][2].p_actor,partner.id);assert.equal(h.calls[0][2].p_job,job);const denied=harness([new Error('no')]);assert.equal((await denied.request('get','/api/pedidos/'+job+'/ofertas-competencia',stranger)).status,403);});
 
 test('editable avatar is scoped to caller and never replaces verification evidence',async()=>{
@@ -180,4 +187,22 @@ test('avatar rejects anonymous callers, forged owners and nonimages before write
  }
  const h=harness();assert.equal((await h.request('post','/api/perfil/foto',null,{})).status,401);
  assert.equal((await h.request('patch','/api/usuarios/'+client.id,client,{avatar_path:'other-account.jpg'})).status,403);
+});
+
+test('conversation list is participant scoped and includes archived completed work',async()=>{
+ const h=harness([[{id:job,usuario_id:client.id,profesional_id:partner.id,estado:'completado',revision:2}],[{id:partner.id,nombre:'Profesional'}]]);
+ const r=await h.request('get','/api/conversaciones',client);assert.equal(r.status,200);assert.match(h.calls[0][0],/or=\(usuario_id.eq./);assert.ok(h.calls[0][0].includes(client.id));assert.ok(!h.calls[0][0].includes('oculto_cliente'));assert.equal(r.body[0].interlocutor_nombre,'Profesional');
+});
+test('request photos reject invalid files before any storage or database access',async()=>{
+ for(const fotos of [Array(5).fill({}),[{mime:'application/pdf',data:'JVBERi0='}],[{mime:'image/jpeg',data:'not-image'}]]){
+  const h=harness();assert.equal((await h.request('post','/api/pedidos',client,{fotos})).status,400);assert.equal(h.calls.length,0);assert.equal(h.storageCalls.length,0);
+ }
+});
+test('request photos are private, owned by request creator and only signed for eligible viewers',async()=>{
+ const image={data:Buffer.from([255,216,255,0]).toString('base64'),mime:'image/jpeg'};
+ const h=harness([[{id:job}],[{id:job,direccion:'Casa',lat:0,lng:0}],[{id:job}]]);
+ const r=await h.request('post','/api/pedidos',client,{servicio:'Fletes',ubicacion_id:job,descripcion:'Prueba con foto',fotos:[image]});assert.equal(r.status,200);
+ const body=h.calls.find(c=>c[1]==='POST')[2];assert.equal(body.fotos_paths.length,1);assert.ok(body.fotos_paths[0].startsWith('pedidos/'+client.id+'/'));assert.equal(body.fotos,undefined);
+ const denied=harness([[{usuario_id:client.id,profesional_id:partner.id,fotos_paths:['private.jpg']}],new Error('not eligible')]);assert.equal((await denied.request('get','/api/pedidos/'+job+'/fotos',stranger)).status,403);assert.equal(denied.storageCalls.length,0);
+ const allowed=harness([[{usuario_id:client.id,profesional_id:partner.id,fotos_paths:['private.jpg']}],[]]);assert.equal((await allowed.request('get','/api/pedidos/'+job+'/fotos',partner)).status,200);assert.equal(allowed.storageCalls.length,1);
 });

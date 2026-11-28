@@ -204,6 +204,8 @@ function renderDisponibles() {
           ${t.es_favorito ? `<div class="favorito-label">Este cliente te eligió como favorito.${t.dirigido_favorito ? ' Este pedido está dirigido únicamente a vos.' : ''}</div>` : ''}
           ${t.zona || t.distancia_km != null ? `<div style="font-size:12px;color:var(--teal-dark);font-weight:500;margin-bottom:4px">📍 ${Chamba.escape(t.zona||'Zona sin especificar')}${Chamba.escape(t.distancia_km != null ? ` · a ${t.distancia_km} km de tu zona de trabajo` : '')}</div>` : ''}
           <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
+    ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
           ${t.urgencia === 'Alta' ? `<div style="font-size:12px;color:var(--red);margin-bottom:6px">Urgencia alta: podés cobrar un poco más.</div>` : ''}
           ${t.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido al cliente: <strong>${Chamba.escape(fmt(t.precio_sugerido_ia))}</strong><br>Tu parte: <strong>${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).neto))}</strong> · ChamBA: ${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).comision))} (13%, mínimo $1.000)</div>` : ''}
           <div id="form-${Chamba.escape(t.id)}" style="display:none" class="oferta-form">
@@ -259,6 +261,8 @@ function renderCardProceso(t) {
   return `<div class="trabajo-card asignado ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
+    ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
       <div><div style="font-size:12px;color:var(--teal-dark)">Tu pago al completar</div><div style="font-size:22px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(t.precio_socio))}</div></div>
       <div><div style="font-size:12px;color:var(--teal-dark)">Comisión ChamBA</div><div style="font-size:15px;font-weight:600;color:var(--teal-dark)">${Chamba.escape(fmt(t.comision))}</div></div>
@@ -293,6 +297,8 @@ function renderCardCompletado(t) {
   return `<div class="trabajo-card ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
+    ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
     <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Cobrado: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
     ${renderBloqueDisputa(t.id)}
   </div>`;
@@ -452,6 +458,8 @@ function renderCardCliEsperando(p) {
     ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarPedidoCliente(`${p.id}`)})}>Eliminar</button></div>` : ''}
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-gray">Esperando ofertas</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     ${p.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido: <strong>${Chamba.escape(fmt(p.precio_sugerido_ia))}</strong></div>` : ''}
     <div class="trabajo-footer">
       <span style="font-size:12px;color:var(--text-soft)">📅 ${Chamba.escape(fmtDate(p.created_at))}</span>
@@ -466,6 +474,8 @@ function renderCardCliNegociacion(p) {
   return `<div class="trabajo-card con-ofertas">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">${Chamba.escape(ofertas.length)} oferta${Chamba.escape(ofertas.length!==1?'s':'')}</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     ${p.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido: <strong>${Chamba.escape(fmt(p.precio_sugerido_ia))}</strong></div>` : ''}
     <div style="margin-top:12px">
       ${sorted.map((o,i) => `
@@ -501,6 +511,8 @@ function renderCardCliProceso(p) {
   return `<div class="trabajo-card en-proceso">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
       <div><div style="font-size:12px;color:var(--teal-dark)">Precio acordado</div><div style="font-size:20px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(p.precio_cliente))}</div></div>
       <div><div style="font-size:12px;color:var(--teal-dark)">Comisión ChamBA</div><div style="font-size:14px;font-weight:600;color:var(--teal-dark)">${Chamba.escape(fmt(p.comision))}</div></div>
@@ -530,6 +542,8 @@ function renderCardCliCompletado(p) {
   return `<div class="trabajo-card">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     <div style="font-size:14px;color:var(--teal-dark);font-weight:500;margin-bottom:10px">Precio final: ${Chamba.escape(fmt(p.precio_cliente))} · ${Chamba.escape(fmtDate(p.created_at))}</div>
     ${p.calificado ? `<div style="background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:14px;color:var(--text-soft);font-size:14px">✅ Ya calificaste a este socio. ¡Gracias!</div>` : p.profesional_id ? `<div style="background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:14px">
       <div style="font-size:14px;font-weight:600;margin-bottom:8px">⭐ Calificá al socio</div>
@@ -664,6 +678,7 @@ async function confirmarPublicarTrabajoCliente(servicio, descripcion, ubicacion_
   const body = { servicio, descripcion, ubicacion_id, estado: 'nuevo', urgencia };
   if (iaSugerenciaCliente) body.precio_sugerido_ia = iaSugerenciaCliente.precio_cliente;
   try {
+    body.fotos=(await Chamba.draftPhotos()).map(url=>({mime:url.slice(5,url.indexOf(';')),data:url.split(',')[1]}));
     const r = await api('/api/pedidos', 'POST', body);
     if (r.error) throw new Error(r.error);
     document.getElementById('cli-pedido-ok').style.display = 'block';

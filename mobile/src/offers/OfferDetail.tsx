@@ -1,3 +1,4 @@
+import { RequestPhotos } from "../requests/RequestPhotos";
 import { Back } from "../social/Back";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -235,6 +236,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
             <Back disabled={busy} onPress={close} />
             <Title>{job.servicio}</Title>
             <Copy>{job.descripcion}</Copy>
+            <RequestPhotos jobId={job.id} />
             {job.zona && <Copy muted>{job.zona}</Copy>}
             {!snapshot && !error && <ActivityIndicator color={colors.accent} />}
             {!!notice && <Copy>{notice}</Copy>}
