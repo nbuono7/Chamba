@@ -509,6 +509,8 @@ function renderCardEsperando(p) {
     ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarPedido(`${p.id}`)})}>Eliminar</button></div>` : ''}
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-gray">Esperando ofertas</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     ${p.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido: <strong>${Chamba.escape(fmt(p.precio_sugerido_ia))}</strong></div>` : ''}
     <div class="trabajo-footer">
       <span style="font-size:12px;color:var(--text-soft)">📅 ${Chamba.escape(fmtDate(p.created_at))}</span>
@@ -524,6 +526,8 @@ function renderCardNegociacion(p) {
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">${Chamba.escape(ofertas.length)} oferta${Chamba.escape(ofertas.length!==1?'s':'')}</span></div>
     ${p.socio_preferido_id ? '<div style="font-size:12px;color:var(--teal-dark);font-weight:500;margin-bottom:4px">⭐ Trabajo dirigido a tu favorito</div>' : ''}
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     ${p.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido: <strong>${Chamba.escape(fmt(p.precio_sugerido_ia))}</strong></div>` : ''}
     <div style="font-size:12px;color:var(--text-soft);margin-top:6px">💡 Tené en cuenta que el precio incluye mano de obra, insumos y traslados si correspondiera.</div>
     <div style="margin-top:12px">
@@ -560,6 +564,8 @@ function renderCardProceso(p) {
   return `<div class="trabajo-card en-proceso">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
       <div><div style="font-size:12px;color:var(--teal-dark)">Precio acordado</div><div style="font-size:20px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(p.precio_cliente))}</div></div>
       <div><div style="font-size:12px;color:var(--teal-dark)">Comisión ChamBA</div><div style="font-size:14px;font-weight:600;color:var(--teal-dark)">${Chamba.escape(fmt(p.comision))}</div></div>
@@ -589,6 +595,8 @@ function renderCardCompletado(p) {
   return `<div class="trabajo-card">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
+    <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
+    ${p.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(p.id)}">Leer conversación</button>` : ''}
     <div style="font-size:14px;color:var(--teal-dark);font-weight:500;margin-bottom:10px">Precio final: ${Chamba.escape(fmt(p.precio_cliente))} · ${Chamba.escape(fmtDate(p.created_at))}</div>
     ${p.calificado ? `<div style="background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:14px;color:var(--text-soft);font-size:14px">✅ Ya calificaste a este socio. ¡Gracias!${renderRelacionSocio(p.profesional_id)}</div>` : p.profesional_id ? `<div style="background:#fafafa;border:1px solid var(--border);border-radius:10px;padding:14px">
       <div style="font-size:14px;font-weight:600;margin-bottom:8px">⭐ Calificá al socio</div>
@@ -841,6 +849,7 @@ async function confirmarPublicarTrabajo(servicio, descripcion, ubicacion_id, soc
   if (socio_preferido_id) body.socio_preferido_id = socio_preferido_id;
   if (iaSugerencia) body.precio_sugerido_ia = iaSugerencia.precio_cliente;
   try {
+    body.fotos=(await Chamba.draftPhotos()).map(url=>({mime:url.slice(5,url.indexOf(';')),data:url.split(',')[1]}));
     const r = await api('/api/pedidos', 'POST', body);
     if (r.error) throw new Error(r.error);
     document.getElementById('pedido-ok').style.display = 'block';
