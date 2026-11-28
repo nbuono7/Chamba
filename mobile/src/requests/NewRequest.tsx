@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Back } from "../social/Back";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -215,15 +215,7 @@ export function NewRequest({
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: 24, gap: 16 }}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver"
-              disabled={busy}
-              onPress={leave}
-              style={{ alignSelf: "flex-start", padding: 12 }}
-            >
-              <Ionicons name="chevron-back" size={28} color={colors.text} />
-            </Pressable>
+            <Back disabled={busy} onPress={leave} />
             {stage === "edit" && (
               <>
                 <Title>{service}</Title>

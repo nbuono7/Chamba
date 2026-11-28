@@ -1,10 +1,9 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Back } from "../social/Back";
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   View,
 } from "react-native";
@@ -192,7 +191,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
         >
           <View
             style={{
-              flexDirection: "row-reverse",
+              flexDirection: "column-reverse",
               justifyContent: "space-between",
               alignItems: "center",
             }}
@@ -204,15 +203,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
                   ? "Verificar email"
                   : "Cuenta creada"}
             </Copy>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver"
-              disabled={busy}
-              onPress={leave}
-              style={{ padding: 12 }}
-            >
-              <Ionicons name="chevron-back" size={28} color={colors.text} />
-            </Pressable>
+            <Back disabled={busy} onPress={leave} />
           </View>
           {step === 0 && (
             <>

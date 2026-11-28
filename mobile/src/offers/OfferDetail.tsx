@@ -1,11 +1,10 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Back } from "../social/Back";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   View,
 } from "react-native";
@@ -233,15 +232,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ padding: 24, gap: 16 }}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver"
-              disabled={busy}
-              onPress={close}
-              style={{ alignSelf: "flex-start", padding: 12 }}
-            >
-              <Ionicons name="chevron-back" size={28} color={colors.text} />
-            </Pressable>
+            <Back disabled={busy} onPress={close} />
             <Title>{job.servicio}</Title>
             <Copy>{job.descripcion}</Copy>
             {job.zona && <Copy muted>{job.zona}</Copy>}

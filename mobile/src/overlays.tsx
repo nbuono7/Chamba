@@ -1,4 +1,4 @@
-import { Ionicons } from "@expo/vector-icons";
+import { Back } from "./social/Back";
 import {
   Registration,
   type RegistrationHandle,
@@ -157,17 +157,13 @@ export function Overlays() {
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ padding: 24, gap: 18 }}
               >
-                <Pressable
-                  accessibilityLabel="Volver"
+                <Back
                   disabled={busy}
                   onPress={() => {
                     app.setLogin(false);
                     setPassword("");
                   }}
-                  style={{ alignSelf: "flex-start", padding: 12 }}
-                >
-                  <Ionicons name="chevron-back" size={28} color={colors.text} />
-                </Pressable>
+                />
                 <Title>Qué bueno verte.</Title>
                 <Copy muted>Usá tu cuenta de Chamba.</Copy>
                 <Copy>Email o usuario</Copy>
