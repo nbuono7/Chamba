@@ -65,9 +65,13 @@ function useAppState() {
       alive = false;
     };
   }, []);
-  async function request<T>(path: string, body?: unknown) {
+  async function request<T>(
+    path: string,
+    body?: unknown,
+    method?: "GET" | "POST" | "PATCH" | "DELETE",
+  ) {
     try {
-      return await api<T>(path, token, body);
+      return await api<T>(path, token, body, 30000, method);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         await signOut();

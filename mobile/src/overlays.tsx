@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import {
   Registration,
   type RegistrationHandle,
@@ -157,15 +158,15 @@ export function Overlays() {
                 contentContainerStyle={{ padding: 24, gap: 18 }}
               >
                 <Pressable
-                  accessibilityLabel="Cerrar ingreso"
+                  accessibilityLabel="Volver"
                   disabled={busy}
                   onPress={() => {
                     app.setLogin(false);
                     setPassword("");
                   }}
-                  style={{ alignSelf: "flex-end", padding: 12 }}
+                  style={{ alignSelf: "flex-start", padding: 12 }}
                 >
-                  <Copy>Cerrar</Copy>
+                  <Ionicons name="chevron-back" size={28} color={colors.text} />
                 </Pressable>
                 <Title>Qué bueno verte.</Title>
                 <Copy muted>Usá tu cuenta de Chamba.</Copy>

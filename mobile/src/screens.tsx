@@ -8,6 +8,8 @@ import {
   RefreshControl,
   ActivityIndicator,
 } from "react-native";
+import { Conversations } from "./social/Chat";
+import { ProfileInfo } from "./social/ProfileInfo";
 import { OfferDetail } from "./offers/OfferDetail";
 import type { Offer } from "./offers/model";
 import { NewRequest } from "./requests/NewRequest";
@@ -243,11 +245,19 @@ export function Home() {
 }
 function JobRow({ job }: { job: Job }) {
   const [detail, setDetail] = useState(false);
-  const { colors } = useApp();
+  const { colors, dark } = useApp();
   return (
     <View
       style={{
         paddingVertical: 18,
+        backgroundColor: job.es_favorito
+          ? dark
+            ? "#392D13"
+            : "#FFF4D5"
+          : colors.background,
+        borderLeftWidth: job.es_favorito ? 4 : 0,
+        borderLeftColor: "#B88A22",
+        paddingHorizontal: job.es_favorito ? 12 : 0,
         borderBottomWidth: 1,
         borderColor: colors.line,
         gap: 6,
@@ -260,6 +270,10 @@ function JobRow({ job }: { job: Job }) {
           {job.estado.replace("_", " ")}
         </Text>
       </View>
+      {job.es_favorito && <Copy>★ Este cliente te eligió como favorito</Copy>}
+      {job.urgencia === "Alta" && (
+        <Copy>Urgencia alta: podés cobrar un poco más.</Copy>
+      )}
       <Copy muted>{job.descripcion || "Sin descripción"}</Copy>
       <Button secondary title="Ver ofertas" onPress={() => setDetail(true)} />
       {job.zona && (
@@ -355,37 +369,7 @@ export function Jobs() {
   );
 }
 export function Messages() {
-  const { user, mode, colors } = useApp();
-  const r = useRemote<Job[]>("/api/pedidos", !!user);
-  if (!user) return <SignInPrompt />;
-  const rows = ownJobs(r.data || [], user, mode).filter(
-    (j) => j.chat_habilitado,
-  );
-  return (
-    <Page>
-      <Title>Mensajes</Title>
-      {r.loading && <ActivityIndicator color={colors.accent} />}{" "}
-      {r.error && <ErrorBox text={r.error} retry={r.reload} />}{" "}
-      {!r.loading && !r.error && !rows.length && (
-        <Empty
-          title="Todavía no hay conversaciones"
-          body="El chat se habilita cuando se confirma un trabajo."
-        />
-      )}
-      {rows.map((j) => (
-        <View key={j.id} style={{ gap: 12 }}>
-          <JobRow job={j} />
-          <Button
-            secondary
-            title="Abrir conversación en la web"
-            onPress={() =>
-              openWeb(mode === "cliente" ? "/panel-cliente" : "/panel-socio")
-            }
-          />
-        </View>
-      ))}
-    </Page>
-  );
+  return <Conversations />;
 }
 export function Wallet() {
   const { user, colors } = useApp();
@@ -441,9 +425,8 @@ export function Profile() {
       <Title>{user?.nombre || "Tu perfil"}</Title>
       {user ? (
         <>
-          <Copy muted>
-            {accountLabel(user)} · {user.email}
-          </Copy>
+          <Copy muted>{accountLabel(user)}</Copy>
+          <ProfileInfo />
           <Copy>
             {user.estado === "pendiente"
               ? "Perfil profesional en revisión"

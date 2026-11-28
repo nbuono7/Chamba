@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -29,6 +30,16 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
     offers: Offer[];
     config: FeeConfig;
   }>();
+  const [competition, setCompetition] = useState<
+    {
+      precio_ofertado: number;
+      estado: string;
+      propia: boolean;
+      ultima_oferta_de: string;
+    }[]
+  >([]);
+  const [competitionError, setCompetitionError] = useState("");
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -75,6 +86,72 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
       active = false;
     };
   }, [job.id, token, revision]);
+  useEffect(() => {
+    let active = true;
+    void api<{ tipo: string; socio_id: string }[]>(
+      "/api/relaciones-socio",
+      token,
+    )
+      .then((rows) => {
+        if (active)
+          setFavorites(
+            rows.filter((r) => r.tipo === "favorito").map((r) => r.socio_id),
+          );
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, revision]);
+  useEffect(() => {
+    if (
+      !snapshot?.job ||
+      snapshot.job.estado !== "nuevo" ||
+      snapshot.job.usuario_id === user?.id ||
+      !canProvide(user)
+    )
+      return;
+    let active = true;
+    void api<typeof competition>(
+      "/api/pedidos/" + job.id + "/ofertas-competencia",
+      token,
+    )
+      .then((rows) => {
+        if (active) {
+          setCompetition(rows);
+          setCompetitionError("");
+        }
+      })
+      .catch((e) => {
+        if (active) {
+          setCompetition([]);
+          setCompetitionError(e.message);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [snapshot, job.id, token, user]);
+  async function favorite(id: string) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await app.request("/api/relaciones-socio", {
+        socio_id: id,
+        tipo: "favorito",
+      });
+      setFavorites((rows) => [...new Set([...rows, id])]);
+      setNotice(
+        "Agregado a favoritos. El profesional recibirá una notificación.",
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
   function refresh() {
     setSnapshot(undefined);
     setConfirm(null);
@@ -158,11 +235,12 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
           >
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Volver"
               disabled={busy}
               onPress={close}
-              style={{ alignSelf: "flex-end", padding: 12 }}
+              style={{ alignSelf: "flex-start", padding: 12 }}
             >
-              <Copy>Cerrar</Copy>
+              <Ionicons name="chevron-back" size={28} color={colors.text} />
             </Pressable>
             <Title>{job.servicio}</Title>
             <Copy>{job.descripcion}</Copy>
@@ -194,6 +272,34 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                 </Copy>
                 {visible.length === 0 && !canNew && (
                   <Copy>Todavía no hay ofertas para mostrar.</Copy>
+                )}
+                {provider && current.estado === "nuevo" && (
+                  <View
+                    style={{
+                      gap: 8,
+                      padding: 14,
+                      backgroundColor: colors.surface,
+                    }}
+                  >
+                    <Copy size={20}>Ofertas de este trabajo</Copy>
+                    <Copy muted>
+                      Últimos precios propuestos, incluidas las contraofertas.
+                      Se actualizan al tocar Actualizar ofertas.
+                    </Copy>
+                    {!!competitionError && <Copy>{competitionError}</Copy>}
+                    {!competition.length && !competitionError && (
+                      <Copy>Aún no hay otras propuestas.</Copy>
+                    )}
+                    {competition.map((o, i) => (
+                      <Copy key={i}>
+                        {o.propia ? "Tu propuesta" : "Propuesta " + (i + 1)}:{" "}
+                        {money(Number(o.precio_ofertado))} ·{" "}
+                        {o.ultima_oferta_de === "cliente"
+                          ? "Contraoferta del cliente"
+                          : o.estado}
+                      </Copy>
+                    ))}
+                  </View>
                 )}
                 {visible.map((offer) => {
                   const actions = user
@@ -235,13 +341,29 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                           {money(Number(offer.comision))}
                         </Copy>
                       )}
+                      {customer && (
+                        <Button
+                          secondary
+                          disabled={busy || favorites.includes(offer.socio_id)}
+                          title={
+                            favorites.includes(offer.socio_id)
+                              ? "★ En tus favoritos"
+                              : "Agregar a favoritos"
+                          }
+                          onPress={() => void favorite(offer.socio_id)}
+                        />
+                      )}
                       {!confirm && editing !== offer.id && (
                         <>
                           {actions.counter && (
                             <Button
                               secondary
                               disabled={busy}
-                              title="Proponer otro precio"
+                              title={
+                                provider && offer.ultima_oferta_de === "socio"
+                                  ? "Editar mi oferta"
+                                  : "Proponer otro precio"
+                              }
                               onPress={() => {
                                 setEditing(offer.id);
                                 setPrice("");

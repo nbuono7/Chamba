@@ -1,4 +1,5 @@
 import React from "react";
+import { Notifications } from "../social/Notifications";
 import { View, Pressable, ActivityIndicator } from "react-native";
 import { Tabs } from "expo-router";
 
@@ -44,6 +45,7 @@ function Navigation() {
               height={24}
             />
           ),
+          headerRight: () => <Notifications />,
           headerTitleAlign: "center",
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.background },
@@ -66,7 +68,11 @@ function Navigation() {
           tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
           tabBarHideOnKeyboard: true,
           tabBarIcon: ({ focused, size }) => (
-            <Ionicons name={icons[route.name]} color={focused ? colors.accent : colors.muted} size={size} />
+            <Ionicons
+              name={icons[route.name]}
+              color={focused ? colors.accent : colors.muted}
+              size={size}
+            />
           ),
           lazy: true,
         })}

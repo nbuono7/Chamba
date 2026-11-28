@@ -55,3 +55,11 @@ test("customer and provider work lists never mix open opportunities with assigne
     ["b"],
   );
 });
+
+import { chatOpen } from '../src/domain.ts';
+test('chat only remains open during an active job before the code',()=>{
+ assert.equal(chatOpen({estado:'en_proceso',chat_habilitado:true,codigo_usado:false}),true);
+ for(const estado of ['completado','cancelado','nuevo'])assert.equal(chatOpen({estado,chat_habilitado:true}),false);
+ assert.equal(chatOpen({estado:'en_proceso',chat_habilitado:true,codigo_usado:true}),false);
+ assert.equal(chatOpen({estado:'en_proceso',chat_habilitado:false}),false);
+});

@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -51,6 +52,7 @@ export function NewRequest({
   const [stage, setStage] = useState<"edit" | "review" | "done" | "uncertain">(
     "edit",
   );
+  const [chooseFavorite, setChooseFavorite] = useState(false);
   const [adding, setAdding] = useState(false);
   const [label, setLabel] = useState("");
   const [address, setAddress] = useState("");
@@ -215,11 +217,12 @@ export function NewRequest({
           >
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Volver"
               disabled={busy}
               onPress={leave}
-              style={{ alignSelf: "flex-end", padding: 12 }}
+              style={{ alignSelf: "flex-start", padding: 12 }}
             >
-              <Copy>Cerrar</Copy>
+              <Ionicons name="chevron-back" size={28} color={colors.text} />
             </Pressable>
             {stage === "edit" && (
               <>
@@ -236,6 +239,9 @@ export function NewRequest({
                   }
                 />
                 <Copy>Urgencia</Copy>
+                <Copy muted>
+                  Una urgencia más alta puede resultar más costosa.
+                </Copy>
                 {(["Alta", "Media", "Baja"] as const).map((urgencia) =>
                   pick(urgencia, draft.urgencia === urgencia, () =>
                     setDraft((d) => ({ ...d, urgencia })),
@@ -322,17 +328,30 @@ export function NewRequest({
                   !draft.socio_preferido_id,
                   () => setDraft((d) => ({ ...d, socio_preferido_id: "" })),
                 )}
-                {eligibleFavorites(relations, service).map((r) =>
-                  pick(
-                    `Favorito: ${r.socio!.nombre}`,
-                    draft.socio_preferido_id === r.socio_id,
-                    () =>
-                      setDraft((d) => ({
-                        ...d,
-                        socio_preferido_id: r.socio_id,
-                      })),
-                  ),
-                )}
+                <Button
+                  secondary
+                  title="Elegir entre mis favoritos"
+                  onPress={() => setChooseFavorite((v) => !v)}
+                />
+                {chooseFavorite &&
+                  eligibleFavorites(relations, service).length === 0 && (
+                    <Copy muted>
+                      No tenés favoritos para este rubro. Podés agregarlos desde
+                      las ofertas de tus trabajos.
+                    </Copy>
+                  )}
+                {chooseFavorite &&
+                  eligibleFavorites(relations, service).map((r) =>
+                    pick(
+                      `Favorito: ${r.socio!.nombre}`,
+                      draft.socio_preferido_id === r.socio_id,
+                      () =>
+                        setDraft((d) => ({
+                          ...d,
+                          socio_preferido_id: r.socio_id,
+                        })),
+                    ),
+                  )}
                 {!!favoriteError && (
                   <>
                     <Copy muted>{favoriteError}</Copy>

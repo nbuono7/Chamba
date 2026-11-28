@@ -162,3 +162,6 @@ test('verified pending professionals log in and act only as customers',async()=>
  const unverified=harness([],{...pending,email_verificado:false});assert.equal((await unverified.request('get','/api/pedidos',partner)).status,401);
  const admin=harness([],{...pending,tipo:'admin'});assert.equal((await admin.request('get','/api/pedidos',{...partner,tipo:'admin'})).status,401);
 });
+
+test('completed chat cannot be read even when legacy enabled flag remains true',async()=>{const h=harness([[{...chat,estado:'completado',codigo_usado:true}]]);const r=await h.request('get','/api/mensajes/'+job,client);assert.equal(r.status,403);assert.ok(h.calls.every(c=>!c[0].startsWith('mensajes')));});
+test('competitor prices use only the authenticated actor and delegate eligibility to the database',async()=>{const h=harness([[{precio_ofertado:1500,estado:'pendiente',propia:false}]]);const r=await h.request('get','/api/pedidos/'+job+'/ofertas-competencia',partner);assert.equal(r.status,200);assert.equal(h.calls[0][0],'rpc/chamba_competitor_offers');assert.equal(h.calls[0][2].p_actor,partner.id);assert.equal(h.calls[0][2].p_job,job);const denied=harness([new Error('no')]);assert.equal((await denied.request('get','/api/pedidos/'+job+'/ofertas-competencia',stranger)).status,403);});

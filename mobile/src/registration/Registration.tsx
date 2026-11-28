@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   Alert,
@@ -191,7 +192,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
         >
           <View
             style={{
-              flexDirection: "row",
+              flexDirection: "row-reverse",
               justifyContent: "space-between",
               alignItems: "center",
             }}
@@ -205,11 +206,12 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
             </Copy>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="Volver"
               disabled={busy}
               onPress={leave}
               style={{ padding: 12 }}
             >
-              <Copy>Cerrar</Copy>
+              <Ionicons name="chevron-back" size={28} color={colors.text} />
             </Pressable>
           </View>
           {step === 0 && (

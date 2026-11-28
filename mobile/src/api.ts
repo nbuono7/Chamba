@@ -13,12 +13,13 @@ export async function api<T>(
   token?: string,
   body?: unknown,
   timeoutMs = 30000,
+  method?: "GET" | "POST" | "PATCH" | "DELETE",
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(BASE + path, {
-      method: body ? "POST" : "GET",
+      method: method || (body ? "POST" : "GET"),
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

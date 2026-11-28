@@ -3,6 +3,8 @@ export type User = {
   id: string;
   nombre: string;
   email: string;
+  nombre_usuario?: string;
+  telefono?: string;
   tipo: "cliente" | "socio" | "admin";
   estado: string;
   empresa?: { razon_social: string } | null;
@@ -16,6 +18,11 @@ export type Job = {
   descripcion: string;
   estado: string;
   chat_habilitado?: boolean;
+  codigo_usado?: boolean;
+  interlocutor_nombre?: string;
+  es_favorito?: boolean;
+  dirigido_favorito?: boolean;
+  urgencia?: string;
   precio_cliente?: number;
   zona?: string;
 };
@@ -47,3 +54,11 @@ export const money = (v: number) =>
     currency: "ARS",
     maximumFractionDigits: 0,
   }).format(v);
+
+export function chatOpen(job: Job) {
+  return (
+    job.chat_habilitado === true &&
+    !job.codigo_usado &&
+    job.estado === "en_proceso"
+  );
+}

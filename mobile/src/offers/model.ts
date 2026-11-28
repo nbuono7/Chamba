@@ -22,7 +22,11 @@ export function parsePrice(text: string, config: FeeConfig) {
   if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(raw))
     throw Error("Ingresá un monto en pesos enteros, sin centavos.");
   const value = Number(raw.replace(/\./g, ""));
-  if (!Number.isSafeInteger(value) || value < config.precio_minimo)
+  if (
+    !Number.isSafeInteger(value) ||
+    value < config.precio_minimo ||
+    value > 100000000
+  )
     throw Error(`El precio mínimo es $${config.precio_minimo}.`);
   return value;
 }
