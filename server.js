@@ -1143,6 +1143,11 @@ app.post('/api/ofertas',auth,async(req,res)=>{
 app.post('/api/ofertas/:id/contraoferta',auth,async(req,res)=>jobAction(req,res,'counter',req.params.id,{precio:req.body.nuevo_precio}));
 app.post('/api/ofertas/:id/acordar',auth,async(req,res)=>jobAction(req,res,'partner_agree'));
 
+app.post('/api/ofertas/:id/contratar',auth,async(req,res)=>{
+ const price=req.body.precio_esperado;
+ if(!Number.isSafeInteger(price)||price<=1000||price>100000000||req.body.acepto_aviso!==true||req.body.aviso_version!=='custodia-v2')return res.status(400).json({error:'Revisá el precio y aceptá las condiciones.'});
+ try{res.json(await sb('rpc/chamba_accept_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_price:price,p_config:req.body.condiciones||{},p_code:String(crypto.randomInt(1000,10000))}));}catch(e){res.status(409).json({error:'No pudimos confirmar esta oferta. Puede haber cambiado el precio, las condiciones o el estado del trabajo. Actualizá para revisarlo.'});}
+});
 app.post('/api/ofertas/:id/aceptar',auth,async(req,res)=>jobAction(req,res,'accept',req.params.id,{codigo:String(crypto.randomInt(1000,10000)),acepto_aviso:req.body.acepto_aviso===true,aviso_version:req.body.aviso_version}));
 
 app.post('/api/ofertas/:id/rechazar',auth,async(req,res)=>jobAction(req,res,'reject'));
