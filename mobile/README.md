@@ -32,7 +32,7 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 ## Pendiente antes de una beta funcional
 
-- Diagnóstico asistido por IA dentro de la app.
+- Prueba integrada del diagnóstico IA con el proveedor configurado.
 - Notificaciones push del sistema y ampliación del detalle de trabajos.
 
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
@@ -99,3 +99,7 @@ Probar en cuentas de prueba: saldo insuficiente, contraseña incorrecta, reinten
 ### Detalle de reclamos
 
 Billetera → Mis reclamos → Ver detalle e imágenes: participantes, descripción, descargo, resolución e historial. Las fotos se amplían dentro de la app; Actualizar renueva los enlaces privados temporales. Probar en dispositivo con adjuntos, sin adjuntos y tras el vencimiento del enlace. El endpoint existente restringe el acceso a las partes y administradores.
+
+### Orientación IA al crear un pedido
+
+El análisis opcional usa la descripción y hasta cuatro fotos mediante el endpoint existente. Muestra orientación, rango estimado y urgencia sugerida; sólo cambia la urgencia si el usuario lo elige. Editar texto o fotos oculta el resultado anterior. Un error no impide publicar. No se hicieron llamadas al proveedor de IA durante las pruebas automáticas. Verificar en dispositivo análisis con y sin fotos, respuesta lenta, indisponibilidad y edición posterior.

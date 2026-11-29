@@ -1,3 +1,5 @@
+import {readAnalysis, type Analysis} from "./analysis";
+import {money} from "../domain";
 import { pickUpload } from "../registration/files";
 import type { Upload } from "../registration/model";
 import { Back } from "../social/Back";
@@ -43,6 +45,9 @@ export function NewRequest({
     urgencia: "Media",
     socio_preferido_id: "",
   });
+  const [analysis, setAnalysis] = useState<{description:string; photos:Upload[]; result:Analysis}>();
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysisError, setAnalysisError] = useState("");
   const [photos, setPhotos] = useState<Upload[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [relations, setRelations] = useState<Relation[]>([]);
@@ -154,6 +159,20 @@ export function NewRequest({
       move("done");
     });
   }
+  const currentAnalysis = analysis?.description === draft.descripcion && analysis?.photos === photos ? analysis.result : undefined;
+  async function analyze() {
+    await run(async () => {
+      setAnalyzing(true); setAnalysisError(''); setAnalysis(undefined);
+      try {
+        const response = await app.request<unknown>('/api/analizar', {
+          servicio: draft.servicio, descripcion: draft.descripcion.trim(), fotos: photos.map(photo => photo.data),
+        });
+        setAnalysis({description:draft.descripcion, photos, result:readAnalysis(response)});
+      } catch (e) {
+        setAnalysisError((e as Error).message + ' Podés continuar con tu pedido sin IA.');
+      } finally { setAnalyzing(false); }
+    });
+  }
   async function saveAddress() {
     await run(async () => {
       const body = locationPayload(label, address, floor, reference);
@@ -237,6 +256,19 @@ export function NewRequest({
                 <Copy>Fotos del problema (opcional)</Copy>
                 <View style={{flexDirection:"row",flexWrap:"wrap",gap:12}}>{photos.map((p,i)=><View key={i} style={{gap:6,width:140}}><Image source={{uri:`data:${p.mime};base64,${p.data}`}} accessibilityLabel={`Foto ${i+1}`} style={{width:140,height:110,borderRadius:14}}/><Button secondary title="Quitar foto" disabled={busy} onPress={()=>setPhotos(rows=>rows.filter((_,n)=>n!==i))}/></View>)}</View>
                 <Button secondary title={`Agregar foto (${photos.length}/4)`} disabled={busy || photos.length>=4} onPress={()=>void run(async()=>{const file=await pickUpload(false);if(file)setPhotos(rows=>[...rows,file].slice(0,4));})}/>
+                <View style={{gap:12, padding:16, borderRadius:14, backgroundColor:colors.surface, borderWidth:1, borderColor:colors.line}}>
+                  <Copy size={20}>Orientación con IA</Copy>
+                  <Copy muted>Opcional. Analiza la descripción y las fotos que adjuntaste. La estimación no es un presupuesto ni reemplaza la evaluación del profesional.</Copy>
+                  <Button secondary title={analyzing ? "Analizando…" : currentAnalysis ? "Volver a analizar" : "Analizar mi problema"} disabled={busy || (!draft.descripcion.trim() && !photos.length)} onPress={()=>void analyze()}/>
+                  {!!analysisError && <Copy>{analysisError}</Copy>}
+                  {currentAnalysis && <>
+                    <Copy>{currentAnalysis.diagnostico}</Copy>
+                    <Copy>{currentAnalysis.recomendacion}</Copy>
+                    <Copy>Estimación: {money(currentAnalysis.precio_min)} a {money(currentAnalysis.precio_max)}</Copy>
+                    <Copy>Urgencia sugerida: {currentAnalysis.urgencia}</Copy>
+                    <Button secondary title="Usar urgencia sugerida" disabled={busy} onPress={()=>setDraft(d=>({...d,urgencia:currentAnalysis.urgencia}))}/>
+                  </>}
+                </View>
                 <Copy>Urgencia</Copy>
                 <Copy muted>
                   Una urgencia más alta puede resultar más costosa.
