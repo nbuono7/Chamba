@@ -1,3 +1,4 @@
+import { AccountActivity } from "./social/AccountActivity";
 import React, { useEffect, useEffectEvent, useState } from "react";
 import {
   View,
@@ -409,11 +410,7 @@ export function Wallet() {
             <Copy muted>Saldo bloqueado</Copy>
             <Copy size={25}>{money(Number(r.data.saldo_bloqueado || 0))}</Copy>
           </View>
-          <Button
-            secondary
-            title="Ver movimientos y retiros en la web"
-            onPress={() => openWeb("/reclamos")}
-          />
+          <AccountActivity />
         </>
       )}
     </Page>

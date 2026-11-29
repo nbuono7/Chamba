@@ -1,0 +1,13 @@
+import React,{useEffect,useState} from 'react';
+import {View} from 'react-native';
+import {api} from '../api';
+import {useApp} from '../state';
+import {Copy,Button,openWeb} from '../ui';
+import {money} from '../domain';
+import {Folder} from './Folder';
+type Movement={id:string;centavos:number;motivo:string;created_at:string};
+type Claim={id:string;tipo:string;estado:string;descripcion:string;resolucion?:string;descargo?:string};
+export function AccountActivity(){const {token,colors}=useApp();const [rows,setRows]=useState<Movement[]>([]),[claims,setClaims]=useState<Claim[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,setRevision]=useState(0);
+useEffect(()=>{let active=true;Promise.all([api<{movimientos:Movement[]}>('/api/saldo',token),api<Claim[]>('/api/reclamos',token)]).then(([w,c])=>{if(active){setRows(w.movimientos);setClaims(c);setError('');}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[token,revision]);
+return <View style={{gap:16}}><Button secondary title={loading?'Actualizando…':'Actualizar movimientos y reclamos'} disabled={loading} onPress={()=>{setLoading(true);setRevision(n=>n+1);}}/>{!!error&&<Copy>{error}</Copy>}<Folder title="Movimientos" icon="receipt-outline">{!loading&&!error&&!rows.length&&<Copy>Todavía no hay movimientos.</Copy>}{rows.map(m=><View key={m.id} style={{gap:6,paddingVertical:12,borderBottomWidth:1,borderColor:colors.line}}><Copy>{m.motivo.replaceAll('_',' ')}</Copy><Copy size={22}>{money(Number(m.centavos)/100)}</Copy><Copy muted>{new Date(m.created_at).toLocaleString('es-AR')}</Copy></View>)}</Folder><Folder title="Mis reclamos" icon="document-text-outline">{!loading&&!error&&!claims.length&&<Copy>No tenés reclamos.</Copy>}{claims.map(c=><View key={c.id} style={{gap:8,paddingVertical:12,borderBottomWidth:1,borderColor:colors.line}}><Copy size={19}>{c.tipo==='dinero'?'Reclamo de dinero':'Reclamo de conducta'}</Copy><Copy muted>{c.estado.replaceAll('_',' ')}</Copy><Copy>{c.descripcion}</Copy>{!!c.descargo&&<Copy>Descargo: {c.descargo}</Copy>}{!!c.resolucion&&<Copy>Resolución: {c.resolucion}</Copy>}</View>)}<Button secondary title="Crear o responder un reclamo en la web" onPress={()=>void openWeb('/reclamos')}/></Folder><Button secondary title="Solicitar retiro simulado en la web" onPress={()=>void openWeb('/reclamos')}/></View>;
+}
