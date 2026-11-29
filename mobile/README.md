@@ -34,7 +34,7 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 - Diagnóstico asistido por IA dentro de la app.
 - Notificaciones push del sistema y ampliación del detalle de trabajos.
-- Detalle de adjuntos de reclamos.
+
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
 - Identificadores definitivos, iconos de instalación, cuentas Expo/Apple/Google, firma y publicación.
 
@@ -95,3 +95,7 @@ Verificación manual pendiente: crear ambos tipos en cuentas de prueba; adjuntar
 Billetera → Retirar saldo simulado: importe en pesos sin separadores de miles, destino, motivo y contraseña. Confirmación explícita; no se envía dinero real. La contraseña no se persiste. La solicitud pendiente se conserva en SecureStore en dispositivos y en memoria en la vista web, con el mismo UUID para reintentos. El servidor verifica saldo y evita duplicados.
 
 Probar en cuentas de prueba: saldo insuficiente, contraseña incorrecta, reintento tras desconexión y cierre/reapertura, doble toque, actualización de saldo y movimientos. Estas verificaciones en dispositivo siguen pendientes; no se realizaron retiros en cuentas reales.
+
+### Detalle de reclamos
+
+Billetera → Mis reclamos → Ver detalle e imágenes: participantes, descripción, descargo, resolución e historial. Las fotos se amplían dentro de la app; Actualizar renueva los enlaces privados temporales. Probar en dispositivo con adjuntos, sin adjuntos y tras el vencimiento del enlace. El endpoint existente restringe el acceso a las partes y administradores.
