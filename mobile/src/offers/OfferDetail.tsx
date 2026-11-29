@@ -1,3 +1,4 @@
+import { Checkout } from "./Checkout";
 import { Completion } from "./Completion";
 import { RequestPhotos } from "../requests/RequestPhotos";
 import { Back } from "../social/Back";
@@ -13,7 +14,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useApp } from "../state";
 import { api } from "../api";
-import { Button, Copy, Title, openWeb } from "../ui";
+import { Button, Copy, Title } from "../ui";
 import { Field } from "../registration/fields";
 import { canProvide, money, type Job } from "../domain";
 import {
@@ -380,19 +381,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                               }
                             />
                           )}{" "}
-                          {actions.checkout && (
-                            <Button
-                              disabled={busy}
-                              title="Confirmar contratación en la web"
-                              onPress={() =>
-                                openWeb(
-                                  user?.tipo === "socio"
-                                    ? "/panel-socio"
-                                    : "/panel-cliente",
-                                )
-                              }
-                            />
-                          )}
+                          {actions.checkout && <Checkout offer={offer} done={refresh} />}
                         </>
                       )}
                     </View>

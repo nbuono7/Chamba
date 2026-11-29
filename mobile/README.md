@@ -28,11 +28,11 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 - Publicación nativa de pedidos: descripción, urgencia, dirección guardada o nueva, destinatario general o favorito, revisión y confirmación. Actualiza Mis trabajos al publicar. Ante una respuesta incierta, invita a revisar los pedidos antes de repetir el envío.
 
-- Ofertas nativas: cotización profesional, listado por trabajo, contraofertas de ambos roles y acuerdo de precio del profesional; sección Mis ofertas. Importes y comisión estimada usan la configuración del servidor. La contratación/pago del Cliente continúa explícitamente en la web.
+- Ofertas nativas: cotización profesional, listado por trabajo, contraofertas de ambos roles y acuerdo de precio del profesional; sección Mis ofertas. Importes y comisión estimada usan la configuración del servidor. La contratación y el pago simulado están disponibles en la app, con aceptación de condiciones y comprobación del precio.
 
 ## Pendiente antes de una beta funcional
 
-- Confirmación de contratación/pago, diagnóstico asistido por IA y cierre de trabajos dentro de la app.
+- Diagnóstico asistido por IA dentro de la app.
 - Notificaciones push del sistema y ampliación del detalle de trabajos.
 - Movimientos, retiros, códigos y reclamos nativos.
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
@@ -80,6 +80,6 @@ Descargar nuevamente la rama `mobile/expo-foundation`, extraerla en una carpeta 
 
 ### Verificación manual pendiente en dispositivo
 
-Con cuentas y pedidos de prueba: marcar un profesional como favorito, comprobar su notificación y el dorado; pedirle un trabajo; comparar dos ofertas y editar una antes de aceptar; verificar que no se puede editar después. Probar chat en ambos teléfonos, desconectar/reconectar durante un envío y finalizar mediante código: debe desaparecer de Mensajes y bloquear nuevos mensajes. Revisar direcciones y modos claro/oscuro en iPhone y Android. Las pruebas automáticas y la exportación no sustituyen estas pruebas en celulares reales.
+Con cuentas y pedidos de prueba: marcar un profesional como favorito, comprobar su notificación y el dorado; pedirle un trabajo; comparar dos ofertas y editar una antes de aceptar; verificar que no se puede editar después. Probar chat en ambos teléfonos, desconectar/reconectar durante un envío y finalizar mediante código: debe quedar en modo lectura y bloquear nuevos mensajes. Revisar direcciones y modos claro/oscuro en iPhone y Android. Las pruebas automáticas y la exportación no sustituyen estas pruebas en celulares reales.
 
 Los pedidos admiten hasta cuatro fotos privadas (JPG, PNG o WebP, hasta 8 MB cada una). Se pueden revisar y quitar antes de publicar; el detalle permite ampliarlas. Sólo las partes del trabajo y los profesionales habilitados para cotizar pueden verlas.

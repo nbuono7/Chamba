@@ -69,6 +69,14 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await pay(j);await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
  assert.equal((await custody(j)).socio_id,j.soc);assert.equal(Number((await balance(j.soc)).saldo_disponible),8700);assert.equal(Number((await balance(another)).saldo_disponible),0);
  });
+ await t.test('mobile checkout rejects changed prices and conditions before charging',async()=>{
+ const j=await job();const c=await row('select codigo_dias,retencion_horas,comision_bps,minimo_centavos from chamba_config');
+ await assert.rejects(rpc('chamba_accept_quote',[j.cli,j.oid,9000,c,'1234']),/precio/);
+ await assert.rejects(rpc('chamba_accept_quote',[j.cli,j.oid,10000,{...c,codigo_dias:99},'1234']),/condiciones/);
+ assert.equal(await custody(j),undefined);
+ await rpc('chamba_accept_quote',[j.cli,j.oid,10000,c,'1234']);await rpc('chamba_accept_quote',[j.cli,j.oid,10000,c,'9999']);
+ assert.equal((await custody(j)).estado,'pendiente_codigo');assert.equal((await row('select codigo_verificacion from pedidos where id=$1',[j.jid])).codigo_verificacion,'1234');
+ });
  await t.test('payment requires explicit notice and code starts a hold, never immediate payout',async()=>{
  const j=await job();await assert.rejects(rpc('chamba_job_action',[j.cli,'accept',j.oid,{codigo:'1234'}]),/acept/);await pay(j);await pay(j);assert.equal((await custody(j)).estado,'pendiente_codigo');
  await assert.rejects(rpc('chamba_job_action',[j.cli,'finish',j.jid,{codigo:'1234'}]),/Solo el socio/);
