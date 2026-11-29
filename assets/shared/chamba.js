@@ -4,6 +4,12 @@ window.Chamba=(()=>{
  const callbacks=new Map(),messages=new Map();let serial=0,prunePending=false;
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const html=value=>DOMPurify.sanitize(String(value??''),{USE_PROFILES:{html:true},FORBID_TAGS:['style','form','iframe','object','embed','svg','math'],FORBID_ATTR:['srcdoc'],ALLOW_DATA_ATTR:true});
+ // Parse row fragments inside a table so the HTML parser preserves tr/td.
+ function tableRows(value){
+  const template=document.createElement('template');
+  template.innerHTML=html('<table><tbody>'+String(value??'')+'</tbody></table>');
+  return template.content.querySelector('table > tbody')?.innerHTML||'';
+ }
  function notice(message){let el=document.getElementById('chamba-notice');if(!el){el=document.createElement('div');el.id='chamba-notice';el.setAttribute('role','alert');document.body.append(el);}el.textContent=message||'No se pudo completar. Intentá nuevamente.';el.hidden=false;clearTimeout(el.timer);el.timer=setTimeout(()=>el.hidden=true,9000);}
  async function run(fn,element,event){try{await fn.call(element,event);}catch(e){notice(e.message);}}
  function bind(type,fn){const id=String(++serial);callbacks.set(id,{type,fn});if(!prunePending){prunePending=true;queueMicrotask(()=>{prunePending=false;const live=new Set([...document.querySelectorAll('[data-chamba-click],[data-chamba-input],[data-chamba-keydown],[data-chamba-change],[data-chamba-mouseover],[data-chamba-mouseout]')].flatMap(el=>[...el.attributes].filter(a=>a.name.startsWith('data-chamba-')).map(a=>a.value)));for(const key of callbacks.keys())if(!live.has(key))callbacks.delete(key);});}return `data-chamba-${type}="${id}"`;}
@@ -124,5 +130,5 @@ window.Chamba=(()=>{
   if(e.key==='Escape'){modal.classList.remove('open');return;}
   if(e.key==='Tab'){const focusable=[...modal.querySelectorAll('button,a,input,textarea,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
  });
- return {escape,html,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
+ return {escape,html,tableRows,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
 })();
