@@ -34,7 +34,7 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 - Diagnóstico asistido por IA dentro de la app.
 - Notificaciones push del sistema y ampliación del detalle de trabajos.
-- Movimientos, retiros, códigos y reclamos nativos.
+- Retiros nativos y detalle de adjuntos de reclamos.
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
 - Identificadores definitivos, iconos de instalación, cuentas Expo/Apple/Google, firma y publicación.
 
@@ -83,3 +83,9 @@ Descargar nuevamente la rama `mobile/expo-foundation`, extraerla en una carpeta 
 Con cuentas y pedidos de prueba: marcar un profesional como favorito, comprobar su notificación y el dorado; pedirle un trabajo; comparar dos ofertas y editar una antes de aceptar; verificar que no se puede editar después. Probar chat en ambos teléfonos, desconectar/reconectar durante un envío y finalizar mediante código: debe quedar en modo lectura y bloquear nuevos mensajes. Revisar direcciones y modos claro/oscuro en iPhone y Android. Las pruebas automáticas y la exportación no sustituyen estas pruebas en celulares reales.
 
 Los pedidos admiten hasta cuatro fotos privadas (JPG, PNG o WebP, hasta 8 MB cada una). Se pueden revisar y quitar antes de publicar; el detalle permite ampliarlas. Sólo las partes del trabajo y los profesionales habilitados para cotizar pueden verlas.
+
+### Reclamos desde la app
+
+Billetera → Mis reclamos permite crear reclamos de conducta o dinero y presentar un descargo, con hasta cinco imágenes. El servidor valida participantes y plazos. Los reintentos conservan el identificador mientras el formulario sigue abierto. Ante un envío incierto, revisar la lista antes de crear otro.
+
+Verificación manual pendiente: crear ambos tipos en cuentas de prueba; adjuntar y quitar fotos; responder desde la contraparte; rechazar respuestas fuera de plazo; simular pérdida de conexión y reintentar. No se crearon reclamos sobre cuentas reales durante los controles automáticos.
