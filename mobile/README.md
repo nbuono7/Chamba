@@ -34,7 +34,7 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 
 - Diagnóstico asistido por IA dentro de la app.
 - Notificaciones push del sistema y ampliación del detalle de trabajos.
-- Retiros nativos y detalle de adjuntos de reclamos.
+- Detalle de adjuntos de reclamos.
 - Pruebas de interfaz, accesibilidad y rendimiento en iPhone y Android reales.
 - Identificadores definitivos, iconos de instalación, cuentas Expo/Apple/Google, firma y publicación.
 
@@ -89,3 +89,9 @@ Los pedidos admiten hasta cuatro fotos privadas (JPG, PNG o WebP, hasta 8 MB cad
 Billetera → Mis reclamos permite crear reclamos de conducta o dinero y presentar un descargo, con hasta cinco imágenes. El servidor valida participantes y plazos. Los reintentos conservan el identificador mientras el formulario sigue abierto. Ante un envío incierto, revisar la lista antes de crear otro.
 
 Verificación manual pendiente: crear ambos tipos en cuentas de prueba; adjuntar y quitar fotos; responder desde la contraparte; rechazar respuestas fuera de plazo; simular pérdida de conexión y reintentar. No se crearon reclamos sobre cuentas reales durante los controles automáticos.
+
+### Retiro simulado nativo
+
+Billetera → Retirar saldo simulado: importe en pesos sin separadores de miles, destino, motivo y contraseña. Confirmación explícita; no se envía dinero real. La contraseña no se persiste. La solicitud pendiente se conserva en SecureStore en dispositivos y en memoria en la vista web, con el mismo UUID para reintentos. El servidor verifica saldo y evita duplicados.
+
+Probar en cuentas de prueba: saldo insuficiente, contraseña incorrecta, reintento tras desconexión y cierre/reapertura, doble toque, actualización de saldo y movimientos. Estas verificaciones en dispositivo siguen pendientes; no se realizaron retiros en cuentas reales.

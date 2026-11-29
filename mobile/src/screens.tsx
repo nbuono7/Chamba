@@ -410,7 +410,7 @@ export function Wallet() {
             <Copy muted>Saldo bloqueado</Copy>
             <Copy size={25}>{money(Number(r.data.saldo_bloqueado || 0))}</Copy>
           </View>
-          <AccountActivity />
+          <AccountActivity onBalanceChange={r.reload} />
         </>
       )}
     </Page>
