@@ -1,3 +1,4 @@
+import { Completion } from "./Completion";
 import { RequestPhotos } from "../requests/RequestPhotos";
 import { Back } from "../social/Back";
 import React, { useEffect, useRef, useState } from "react";
@@ -236,6 +237,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
             <Back disabled={busy} onPress={close} />
             <Title>{job.servicio}</Title>
             <Copy>{job.descripcion}</Copy>
+            {snapshot?.job && <Completion job={snapshot.job} refresh={refresh} />}
             <RequestPhotos jobId={job.id} />
             {job.zona && <Copy muted>{job.zona}</Copy>}
             {!snapshot && !error && <ActivityIndicator color={colors.accent} />}

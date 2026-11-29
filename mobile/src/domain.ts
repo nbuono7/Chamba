@@ -19,6 +19,7 @@ export type Job = {
   estado: string;
   chat_habilitado?: boolean;
   codigo_usado?: boolean;
+  codigo_verificacion?: string;
   revision?: number;
   interlocutor_nombre?: string;
   es_favorito?: boolean;

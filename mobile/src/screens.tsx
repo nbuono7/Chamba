@@ -278,7 +278,7 @@ function JobRow({ job }: { job: Job }) {
         <Copy>Urgencia alta: podés cobrar un poco más.</Copy>
       )}
       <Copy muted>{job.descripcion || "Sin descripción"}</Copy>
-      <Button secondary title="Ver ofertas" onPress={() => setDetail(true)} />
+      <Button secondary title={job.estado === "nuevo" ? "Ver ofertas" : "Ver trabajo"} onPress={() => setDetail(true)} />
       {job.zona && (
         <Copy muted size={14}>
           {job.zona}
