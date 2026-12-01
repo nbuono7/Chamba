@@ -43,7 +43,7 @@ Render: build `npm ci --include=dev && npm run check && npm test`; start `npm st
 ## Reglas preservadas y aclaraciones
 
 - Catálogo administrable: desactivar un rubro oculta nuevas solicitudes; no elimina trabajos históricos. Fletes usa el camión original.
-- Comisión: 13%, mínimo $1.000. Se aceptan propuestas enteras superiores a $1.000 para evitar un neto nulo o negativo; no se cambia la comisión.
+- Comisión total: 18%, mínimo $1.000. Se aceptan propuestas enteras superiores a $1.000 para evitar un neto nulo o negativo. Los trabajos ya pagados conservan su comisión original.
 - El Socio puede aceptar el precio de una contraoferta; el Cliente confirma el trabajo y se habilita el chat en la etapa simulada habitual.
 - Solo el Cliente recibe el código de finalización. Repetir aceptación o finalización no duplica saldos.
 - Al reasignar se compensa el saldo simulado bloqueado. La nueva asignación tiene otra conversación; el nuevo Socio no recibe los mensajes del anterior.

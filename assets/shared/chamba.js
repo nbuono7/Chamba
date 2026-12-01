@@ -32,7 +32,7 @@ window.Chamba=(()=>{
  for(const type of ['click','input','keydown','change','mouseover','mouseout'])document.addEventListener(type,event=>{
   const el=event.target.closest?.(`[data-chamba-${type}]`);if(!el)return;const cb=callbacks.get(el.getAttribute(`data-chamba-${type}`));if(cb?.type===type){if(el.tagName==='A' && el.getAttribute('href')==='#')event.preventDefault();run(cb.fn,el,event);}
  });
- let config={comision_pct:13,piso_comision:1000,precio_minimo:1001};
+ let config={comision_pct:18,piso_comision:1000,precio_minimo:1001};
  function quote(price){price=Math.round(Number(price)||0);const comision=Math.max(Math.round(price*config.comision_pct)/100,config.piso_comision);return {comision,neto:Math.max(0,price-comision)};}
  async function response(url,options={}){
   const r=await fetch(url,{...options,signal:options.signal||AbortSignal.timeout(85000)});
@@ -146,5 +146,5 @@ window.Chamba=(()=>{
   if(e.key==='Escape'){modal.classList.remove('open');return;}
   if(e.key==='Tab'){const focusable=[...modal.querySelectorAll('button,a,input,textarea,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
  });
- return {escape,html,tableRows,logout,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
+ return {feeLabel:()=>`${config.comision_pct}%, mínimo $${Number(config.piso_comision).toLocaleString("es-AR")}`,escape,html,tableRows,logout,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
 })();

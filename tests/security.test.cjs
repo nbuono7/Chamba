@@ -233,3 +233,9 @@ test('session database outages do not invalidate saved credentials and legacy to
  const h=harness([Object.assign(Error('unavailable'),{status:503})]);assert.equal((await h.request('get','/api/usuarios',client,null,token)).status,503);
  const expired=jwt.sign({...client,sv:0},'test-secret',{expiresIn:-1});assert.equal((await harness().request('get','/api/usuarios',client,null,expired)).status,401);
 });
+
+test('promotion simulator is admin-only and rejects discounts above 13 before database access',async()=>{
+ for(const user of [null,client,partner]){const h=harness();assert.ok([401,403].includes((await h.request('post','/api/admin/promociones/simular',user,{total_centavos:10000000,porcentaje:13})).status));assert.equal(h.calls.length,0);}
+ for(const porcentaje of [0,14,100,'13',1.5]){const h=harness();assert.equal((await h.request('post','/api/admin/promociones/simular',{...stranger,tipo:'admin'},{total_centavos:10000000,porcentaje})).status,400);assert.equal(h.calls.length,0);}
+ const h=harness([{simulacion:true}]);const r=await h.request('post','/api/admin/promociones/simular',{...stranger,tipo:'admin'},{total_centavos:10000000,porcentaje:13,credito_centavos:3000000,permitir_fondos_propios:true});assert.equal(r.status,200);assert.deepEqual(h.calls[0].slice(0,2),['rpc/chamba_promo_preview','POST']);assert.equal(h.calls[0][2].permitir_fondos_propios,undefined);
+});
