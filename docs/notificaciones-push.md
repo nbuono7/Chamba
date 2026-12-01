@@ -1,0 +1,31 @@
+# Notificaciones push móviles
+
+Implementación iOS/Android con Expo Notifications. En Perfil → Notificaciones del celular, cada persona puede activar o desactivar ese dispositivo. El permiso es opt-in. La campana sigue disponible sin push y en Expo Go.
+
+## Estado y configuración pendiente
+
+El código no equivale a una instalación firmada ni a una prueba en un iPhone. Falta vincular el proyecto Expo/EAS propio, definir identificadores de app y configurar APNs para iOS / FCM v1 para Android. No hay credenciales inventadas en el repositorio.
+
+- Configurar `extra.eas.projectId` con el ID real (o `EXPO_PUBLIC_EAS_PROJECT_ID` durante el build).
+- Crear una compilación propia con el plugin `expo-notifications`. Esta integración omite push en Expo Go y web.
+- Configurar las credenciales siguiendo https://docs.expo.dev/push-notifications/push-notifications-setup/ . Para instalar la compilación de iOS en el iPhone se necesita la firma correspondiente de Apple.
+- Si Expo Push Security está activada, configurar `EXPO_ACCESS_TOKEN` solamente en el backend. Nunca en variables `EXPO_PUBLIC_*`.
+- Instalar, ingresar, activar desde Perfil y aceptar el permiso. Comprobar entrega con app abierta, en segundo plano y cerrada; tocar un aviso debe abrir la campana de la cuenta correcta.
+
+## Backend
+
+`POST /api/notificaciones/dispositivo` autentica usuario y sesión; el dispositivo se vincula a ambos. La cola descarta registros revocados, suspendidos, con versión de sesión anterior o transferidos a otra cuenta. Al cerrar sesión se revoca la sesión en servidor. Un envío ya aceptado por el proveedor puede llegar posteriormente: su texto es genérico y la app no abre avisos de otra cuenta.
+
+`POST /api/internal/push` exige `CRON_SECRET` y procesa hasta 20 entregas con lease de cinco minutos. Usa Expo Push Service y consulta recibos a los 15 minutos. Reintenta hasta ocho intentos con espera; DeviceNotRegistered desactiva el registro de esa sesión. `entregado` indica recibo positivo del proveedor, no que la persona haya leído el aviso. Una respuesta perdida puede causar un duplicado (entrega al menos una vez).
+
+La fuente es la campana existente: mensajes, nuevas ofertas y contraofertas, favoritos, pagos simulados, códigos, reclamos y saldo. No se envía un historial anterior a la activación del dispositivo; se consideran avisos nuevos, no leídos y de las últimas 24 horas. Los nuevos avisos de mensajes y ofertas no generan un correo por cada interacción. La cola push es independiente del correo: la restricción de Resend no la bloquea.
+
+Las tablas y RPC son privadas para `service_role`; el cliente solo accede al endpoint autenticado. Se guardan tokens de dispositivo en tablas privadas, nunca en logs ni en respuestas de la campana.
+
+## Operación
+
+Aplicar la migración `20261201115238_mobile_push_delivery.sql`, publicar el backend y ejecutar `ops/activate-push.sql` una sola vez (es idempotente por nombre). Usa el secreto existente en Vault sin mostrarlo. Revisar `cron.job_run_details`, `push_entregas.estado` y `ultimo_error`. La aceptación HTTP del cron tampoco prueba entrega.
+
+## Promociones
+
+Descuentos y referidos siguen pendientes de reglas económicas: quién cubre el descuento, momento de acreditar el bono y confirmación de campañas reales. AA354, 30%, $70.000 y $30.000 son ejemplos sin activar. No se modificó ningún saldo ni se emitieron pagos reales.

@@ -1,5 +1,6 @@
 import { Button, Copy } from "../ui";
 import React from "react";
+import { PushReceiver } from "../social/Push";
 import { Notifications } from "../social/Notifications";
 import { View, Pressable, ActivityIndicator } from "react-native";
 import { Tabs } from "expo-router";
@@ -85,6 +86,8 @@ function Navigation() {
         <Tabs.Screen name="wallet" options={{ title: "Billetera" }} />
         <Tabs.Screen name="profile" options={{ title: "Perfil" }} />
       </Tabs>
+      <Notifications key={user?.id || "guest-inbox"} inbox />
+      <PushReceiver />
       <Overlays />
     </>
   );

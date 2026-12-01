@@ -11,6 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Conversations } from "./social/Chat";
+import { PushSettings } from "./social/Push";
 import { Folder } from "./social/Folder";
 import { ProfileInfo } from "./social/ProfileInfo";
 import { OfferDetail } from "./offers/OfferDetail";
@@ -440,6 +441,7 @@ export function Profile() {
       <View
         style={{ height: 1, backgroundColor: colors.line, marginVertical: 12 }}
       />
+      <PushSettings />
       <Folder title="Apariencia" icon="contrast-outline">
       {(
         [

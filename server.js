@@ -1508,6 +1508,17 @@ app.get('/api/saldo',auth,async(req,res)=>{
 });
 app.post('/api/saldo/retirar',auth,async(req,res)=>{await reauthenticate(req);if(!uuid(req.body.request_id))throw Object.assign(Error('Solicitud inválida.'),{status:400});res.json(await sb('rpc/chamba_withdraw','POST',{p_actor:req.usuario.id,p_data:pick(req.body,['centavos','destino','motivo','request_id'])}));});
 app.post('/api/saldo/ajustar',auth,soloAdmin,async(req,res)=>{await reauthenticate(req);if(!uuid(req.body.request_id))throw Object.assign(Error('Solicitud inválida.'),{status:400});res.json(await sb('rpc/chamba_adjust','POST',{p_actor:req.usuario.id,p_data:pick(req.body,['centavos','pedido_id','titular_id','motivo','request_id'])}));});
+app.post('/api/notificaciones/dispositivo',limited(30,15*60000),auth,async(req,res)=>{
+ if(!req.sessionId)return res.status(409).json({error:'Actualizá tu sesión para activar notificaciones.'});
+ const {token,plataforma,activo}=req.body;
+ if(typeof token!=='string'||! /^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]+\]$/.test(token)||token.length>250||!['ios','android'].includes(plataforma)||typeof activo!=='boolean')return res.status(400).json({error:'Dispositivo inválido.'});
+ res.json(await sb('rpc/chamba_push_register','POST',{p_actor:req.usuario.id,p_session:req.sessionId,p_token:token,p_platform:plataforma,p_active:activo}));
+});
+app.post('/api/internal/push',async(req,res)=>{
+ const supplied=req.headers.authorization||'',expected='Bearer '+(process.env.CRON_SECRET||'');
+ if(!process.env.CRON_SECRET||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(401).json({error:'No autorizado.'});
+ res.json(await require('./pushService').dispatchPush({db:sb,fetch,accessToken:process.env.EXPO_ACCESS_TOKEN}));
+});
 app.get('/api/notificaciones',auth,async(req,res)=>res.json(await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,created_at,leida_at&order=created_at.desc&limit=100`)));
 app.post('/api/notificaciones/:id/leida',auth,async(req,res)=>{await sb(`notificaciones?id=eq.${req.params.id}&usuario_id=eq.${req.usuario.id}`,'PATCH',{leida_at:new Date().toISOString()});res.json({ok:true});});
 // pg_cron invokes this worker through pg_net. Durable queue survives Render cold starts.

@@ -13,9 +13,8 @@ type Notice = {
   created_at: string;
   leida_at?: string;
 };
-export function Notifications() {
-  const { user, token, colors } = useApp();
-  const [open, setOpen] = useState(false);
+export function Notifications({ inbox = false }: { inbox?: boolean }) {
+  const { user, token, colors, notificationOpen: open, setNotificationOpen: setOpen } = useApp();
   const [rows, setRows] = useState<Notice[]>([]);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -43,7 +42,7 @@ export function Notifications() {
   if (!user) return null;
   return (
     <>
-      <Pressable
+      {!inbox && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Notificaciones"
         onPress={() => setOpen(true)}
@@ -63,8 +62,8 @@ export function Notifications() {
             }}
           />
         )}
-      </Pressable>
-      <Modal
+      </Pressable>}
+      {inbox && <Modal
         visible={open}
         animationType="slide"
         onRequestClose={() => setOpen(false)}
@@ -118,7 +117,7 @@ export function Notifications() {
             ))}
           </ScrollView>
         </SafeAreaView>
-      </Modal>
+      </Modal>}
     </>
   );
 }

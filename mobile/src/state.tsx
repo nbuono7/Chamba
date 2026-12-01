@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { useColorScheme } from "react-native";
 import { api, ApiError } from "./api";
 import { storage } from "./storage";
@@ -16,6 +16,8 @@ function useAppState() {
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [restoreBlocked, setRestoreBlocked] = useState(false);
   const [ready, setReady] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const openNotifications = useCallback(() => setNotificationOpen(true), []);
   const [menu, setMenu] = useState(false);
   const [register, setRegister] = useState<false | "create" | "verify">(false);
   const [login, setLogin] = useState(false);
@@ -28,6 +30,7 @@ function useAppState() {
       try { await api('/api/usuarios/logout', token, {}); }
       catch (e) { if (!(e instanceof ApiError) || e.status !== 401) throw e; }
     }
+    setNotificationOpen(false);
     setUser(null);
     setToken(undefined);
     setModeState("cliente");
@@ -106,6 +109,7 @@ function useAppState() {
     setMenu(false);
   }
   return {
+    notificationOpen, setNotificationOpen, openNotifications,
     jobsRevision,
     refreshJobs,
     user,
