@@ -39,7 +39,7 @@ function harness(kind,mode){
   return json([]);
  }};
  vm.runInNewContext(source.replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);
- return {calls,send(){const endpoint=kind==='identity'?'/api/verificaciones-identidad':'/api/usuarios/solicitar-socio';const body=kind==='identity'?{monotributo:image,facturas:[image]}:{dni:'12345678',especialidad:'Fletes',experiencia:'2',dni_foto:image,foto_perfil:image};return request(sandbox.module.exports).post(endpoint).set('Authorization','Bearer '+jwt.sign({...user,sv:0},'test-secret')).send(body);}};
+ return {calls,send(){const endpoint=kind==='identity'?'/api/verificaciones-identidad':'/api/usuarios/solicitar-socio';const body=kind==='identity'?{monotributo:image,facturas:[image]}:{dni:'12345678',especialidad:'Fletes',experiencia:'2',dni_foto:image,foto_perfil:image};return request(sandbox.module.exports).post(endpoint).set('Authorization','Bearer '+jwt.sign({...user,sv:0},'test-secret',{expiresIn:'7d'})).send(body);}};
 }
 
 for(const kind of ['identity','partner']){

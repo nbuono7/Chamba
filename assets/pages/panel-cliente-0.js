@@ -95,7 +95,7 @@ window.addEventListener('storage', (e) => {
   }
 });
 
-function doLogout() { Chamba.clearDraft(); localStorage.removeItem('chamba_user'); localStorage.removeItem('chamba_token'); window.location.href = '/'; }
+function doLogout() { return Chamba.logout(); }
 
 function renderPerfil() {
   document.getElementById('perfil-grid').innerHTML = Chamba.html(`

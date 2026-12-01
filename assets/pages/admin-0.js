@@ -15,7 +15,7 @@ window.onload = async () => {
   document.getElementById('dash-date').textContent = new Date().toLocaleDateString('es-AR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
   cargarTodo();
 };
-function doLogout() { localStorage.removeItem('chamba_user'); localStorage.removeItem('chamba_token'); window.location.href = '/'; }
+function doLogout() { return Chamba.logout(); }
 
 window.addEventListener('storage', (e) => {
   if (e.key === 'chamba_user' && e.newValue) {

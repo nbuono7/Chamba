@@ -10,6 +10,22 @@ window.Chamba=(()=>{
   template.innerHTML=html('<table><tbody>'+String(value??'')+'</tbody></table>');
   return template.content.querySelector('table > tbody')?.innerHTML||'';
  }
+ const sessionBase='https://chamba-backend-vurx.onrender.com';
+ async function persistSession(){
+  const saved=localStorage.getItem('chamba_token');if(!saved)return;
+  try {
+   const result=await response(sessionBase+'/api/usuarios/sesion',{method:'POST',headers:{Authorization:'Bearer '+saved}});
+   const data=await result.json();
+   if(typeof data.token==='string'&&localStorage.getItem('chamba_token')===saved)localStorage.setItem('chamba_token',data.token);
+  }catch{/* A temporary outage must not erase the saved session. */}
+ }
+ async function logout(){
+  const saved=localStorage.getItem('chamba_token');
+  // Revoke before removing local credentials so failures can be retried.
+  if(saved){try{await response(sessionBase+'/api/usuarios/logout',{method:'POST',headers:{Authorization:'Bearer '+saved}});}catch(e){if(e.status!==401)throw e;}}
+  clearDraft();localStorage.removeItem('chamba_user');localStorage.removeItem('chamba_token');location.href='/login';
+ }
+ queueMicrotask(()=>void persistSession());
  function notice(message){let el=document.getElementById('chamba-notice');if(!el){el=document.createElement('div');el.id='chamba-notice';el.setAttribute('role','alert');document.body.append(el);}el.textContent=message||'No se pudo completar. Intentá nuevamente.';el.hidden=false;clearTimeout(el.timer);el.timer=setTimeout(()=>el.hidden=true,9000);}
  async function run(fn,element,event){try{await fn.call(element,event);}catch(e){notice(e.message);}}
  function bind(type,fn){const id=String(++serial);callbacks.set(id,{type,fn});if(!prunePending){prunePending=true;queueMicrotask(()=>{prunePending=false;const live=new Set([...document.querySelectorAll('[data-chamba-click],[data-chamba-input],[data-chamba-keydown],[data-chamba-change],[data-chamba-mouseover],[data-chamba-mouseout]')].flatMap(el=>[...el.attributes].filter(a=>a.name.startsWith('data-chamba-')).map(a=>a.value)));for(const key of callbacks.keys())if(!live.has(key))callbacks.delete(key);});}return `data-chamba-${type}="${id}"`;}
@@ -130,5 +146,5 @@ window.Chamba=(()=>{
   if(e.key==='Escape'){modal.classList.remove('open');return;}
   if(e.key==='Tab'){const focusable=[...modal.querySelectorAll('button,a,input,textarea,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
  });
- return {escape,html,tableRows,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
+ return {escape,html,tableRows,logout,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
 })();
