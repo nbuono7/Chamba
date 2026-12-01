@@ -819,7 +819,7 @@ function renderTarjetaIA(r) {
     ${r.diagnostico ? `<div style="font-size:13px;margin-bottom:8px"><strong>Diagnóstico:</strong> ${Chamba.escape(r.diagnostico)}</div>` : ''}
     ${r.recomendacion ? `<div style="font-size:13px;margin-bottom:10px"><strong>💡 Consejo:</strong> ${Chamba.escape(r.recomendacion)}</div>` : ''}
     <div style="font-size:12px;color:var(--text-soft);border-top:1px solid var(--border);padding-top:8px">
-      Precio sugerido para publicar: <strong style="color:var(--teal-dark)">${Chamba.escape(fmt(r.precio_cliente))}</strong> · El socio recibiría ${Chamba.escape(fmt(r.precio_socio))} · ChamBA cobra ${Chamba.escape(fmt(r.comision_chamba))} (13%, mínimo $1.000)
+      Precio sugerido para publicar: <strong style="color:var(--teal-dark)">${Chamba.escape(fmt(r.precio_cliente))}</strong> · El socio recibiría ${Chamba.escape(fmt(r.precio_socio))} · Comisión total ${Chamba.escape(fmt(r.comision_chamba))} (${Chamba.escape(Chamba.feeLabel())})
     </div>`;
 }
 

@@ -409,7 +409,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                     />
                     {preview && provider && (
                       <Copy muted>
-                        Neto estimado: {money(preview.neto)} · Comisión:{" "}
+                        Neto estimado: {money(preview.neto)} · Comisión total ({snapshot.config.comision_pct}%):{" "}
                         {money(preview.comision)}
                       </Copy>
                     )}

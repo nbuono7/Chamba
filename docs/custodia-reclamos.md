@@ -14,7 +14,7 @@ Ahora el pago crea una custodia por el total, el código inicia una retención y
 | Código dentro del plazo | Retención de 48 horas corridas desde su registro |
 | Termina la retención sin reclamo | Neto al Socio; comisión a ChamBA |
 | Reclamo financiero dentro del plazo | Total congelado sin vencimiento automático |
-| Resolución administrativa | Reparto bruto indicado por administración, menos una única comisión total del 13%, mínimo $1.000, distribuida proporcionalmente |
+| Resolución administrativa | Reparto bruto indicado por administración, menos la comisión registrada al contratar (18% para nuevos pagos, mínimo $1.000), distribuida proporcionalmente |
 | Reclamo de conducta | No modifica el dinero, incluso si el trabajo tiene custodia |
 | Baja de cuenta | Conserva datos y acceso limitado a reclamos, descargos y retiros |
 | Saldo disponible tras baja | Cada lote tiene 7 días desde la baja o desde su nueva acreditación |

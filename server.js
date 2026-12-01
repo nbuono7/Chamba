@@ -51,8 +51,6 @@ process.on('unhandledRejection', (err) => {
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SECRET_KEY;
-const COMISION = 0.13;
-const PISO_COMISION = 1000; // piso fijo en pesos, para que trabajos muy chicos (< ~$7.700) no dejen una comisión insignificante
 
 // Rubros con matrícula habilitante exigida por ley/normativa (debe reflejar lo mismo que
 // RUBROS_MATRICULA_OBLIGATORIA en registro.html y panel-socio.html — si se agrega un rubro
@@ -78,7 +76,7 @@ function validarNombreUsuario(nombre_usuario) {
 }
 
 /** Calcula la comisión de ChamBA sobre un precio acordado: el mayor entre el % y el piso fijo. */
-function calcularComision(precioAcordado, config = {comision_bps:1300,minimo_centavos:100000}) {
+function calcularComision(precioAcordado, config = {comision_bps:1800,minimo_centavos:100000}) {
   const comisionPorcentual = Math.round(precioAcordado * config.comision_bps / 100) / 100;
   const comision = Math.max(comisionPorcentual, config.minimo_centavos/100);
   const precio_neto = Math.max(0,Math.round(precioAcordado) - comision);
@@ -434,6 +432,13 @@ app.patch('/api/verificaciones-identidad/:id', auth, soloAdmin, async (req, res)
 
 app.get('/', (req, res) => res.json({ status: 'Chamba API ✅' }));
 app.get('/health',async(req,res)=>{await sb('especialidades?select=id&limit=1');res.json({ok:true});});
+// Read-only benefit calculator. Campaign activation and redemption are separate operations.
+app.post('/api/admin/promociones/simular',limited(30,15*60000),auth,soloAdmin,async(req,res)=>{
+ const {total_centavos,porcentaje,credito_centavos=0}=req.body;
+ if(!Number.isSafeInteger(total_centavos)||total_centavos<=100000||total_centavos>10000000000||!Number.isInteger(porcentaje)||porcentaje<1||porcentaje>13||!Number.isSafeInteger(credito_centavos)||credito_centavos<0||credito_centavos>10000000000)
+  return res.status(400).json({error:'Ingresá un importe mayor a $1.000 y un descuento del 1% al 13%. Los porcentajes mayores están bloqueados.'});
+ res.json(await sb('rpc/chamba_promo_preview','POST',{p_total:total_centavos,p_porcentaje:porcentaje,p_credito:credito_centavos}));
+});
 app.get('/api/config',async(_,res)=>{const [c]=await sb('chamba_config?select=comision_bps,minimo_centavos');res.json({comision_pct:c.comision_bps/100,piso_comision:c.minimo_centavos/100,precio_minimo:Math.floor(c.minimo_centavos/100)+1});});
 
 // ── IA ──

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parsePrice, feeQuote, offerActions } from "../src/offers/model.ts";
-const config = { comision_pct: 13, piso_comision: 1000, precio_minimo: 1001 };
+const config = { comision_pct: 18, piso_comision: 1000, precio_minimo: 1001 };
 const offer = {
   id: "offer",
   pedido_id: "job",
@@ -29,7 +29,7 @@ test("prices accept Argentine thousands but reject decimals, negatives and unsaf
   assert.throws(() => parsePrice("1500", { ...config, precio_minimo: 2001 }));
 });
 test("quote uses current server percentage and minimum", () => {
-  assert.deepEqual(feeQuote(15000, config), { comision: 1950, neto: 13050 });
+  assert.deepEqual(feeQuote(15000, config), { comision: 2700, neto: 12300 });
   assert.deepEqual(feeQuote(1001, config), { comision: 1000, neto: 1 });
   assert.deepEqual(feeQuote(20000, { ...config, comision_pct: 10 }), {
     comision: 2000,

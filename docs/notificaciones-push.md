@@ -28,4 +28,4 @@ Aplicar la migración `20261201115238_mobile_push_delivery.sql`, publicar el bac
 
 ## Promociones
 
-Descuentos y referidos siguen pendientes de reglas económicas: quién cubre el descuento, momento de acreditar el bono y confirmación de campañas reales. AA354, 30%, $70.000 y $30.000 son ejemplos sin activar. No se modificó ningún saldo ni se emitieron pagos reales.
+Las reglas confirmadas y el estado de implementación están en `docs/promociones.md`: comisión total 18%, reserva prevista 5%, descuento máximo habilitado 13% del trabajo y créditos no retirables. No hay campañas activadas ni se emitieron pagos reales.

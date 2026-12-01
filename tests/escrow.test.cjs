@@ -14,6 +14,23 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
 
+ await t.test('promotion limits never spend cash or stack beyond the available commission',async()=>{
+ const full=await rpc('chamba_promo_preview',[10000000,13,3000000]);
+ assert.equal(full.cliente_paga_centavos,8700000);assert.equal(full.socio_recibe_centavos,8200000);
+ assert.equal(full.reserva_procesador_centavos,500000);assert.equal(full.chamba_disponible_centavos,0);
+ assert.equal(full.credito_socio_aplicado_centavos,0);assert.equal(full.credito_socio_restante_centavos,3000000);
+ for(const pct of [0,14,18,100,null]) await assert.rejects(rpc('chamba_promo_preview',[10000000,pct,0]),/1% al 13%/);
+ for(const total of [100100,1234567,10000000]) for(const pct of [1,7,13]) {
+  const r=await rpc('chamba_promo_preview',[total,pct,3000000]);
+  assert.equal(r.fondos_propios_centavos,0);assert.ok(r.chamba_disponible_centavos>=0);
+  assert.equal(r.cliente_paga_centavos,r.socio_recibe_centavos+r.reserva_procesador_centavos+r.chamba_disponible_centavos);
+  assert.ok(r.descuento_cliente_centavos+r.credito_socio_aplicado_centavos<=Math.floor(total*.13));
+ }
+ await assert.rejects(db.exec('update promociones_politica set porcentaje_habilitado_maximo=14'),/check/);
+ await assert.rejects(db.exec('update promociones_politica set permitir_fondos_propios=true'),/check/);
+ await assert.rejects(db.exec('update promociones_politica set credito_retirable=true'),/check/);
+ assert.equal((await row("select has_function_privilege('authenticated','chamba_promo_preview(bigint,integer,bigint)','EXECUTE') v")).v,false);
+ });
  await t.test('push delivery follows session ownership, isolates leases and stops after logout',async()=>{
   const a=await person(),b=await person('socio'),sa=id(),sb=id();
   await db.query('insert into usuario_sesiones(id,usuario_id) values($1,$2),($3,$4)',[sa,a,sb,b]);
@@ -102,7 +119,7 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await assert.rejects(db.query('update usuarios set empresa=$1 where id=$2',[company,j.cli]));
  const another=await person('socio');await assert.rejects(db.query('update usuarios set empresa=$1 where id=$2',[company,another]));
  await pay(j);await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
- assert.equal((await custody(j)).socio_id,j.soc);assert.equal(Number((await balance(j.soc)).saldo_disponible),8700);assert.equal(Number((await balance(another)).saldo_disponible),0);
+ assert.equal((await custody(j)).socio_id,j.soc);assert.equal(Number((await balance(j.soc)).saldo_disponible),8200);assert.equal(Number((await balance(another)).saldo_disponible),0);
  });
  await t.test('mobile checkout rejects changed prices and conditions before charging',async()=>{
  const j=await job();const c=await row('select codigo_dias,retencion_horas,comision_bps,minimo_centavos from chamba_config');
@@ -116,14 +133,14 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  const j=await job();await assert.rejects(rpc('chamba_job_action',[j.cli,'accept',j.oid,{codigo:'1234'}]),/acept/);await pay(j);await pay(j);assert.equal((await custody(j)).estado,'pendiente_codigo');
  await assert.rejects(rpc('chamba_job_action',[j.cli,'finish',j.jid,{codigo:'1234'}]),/Solo el socio/);
  await finish(j);await finish(j);const e=await custody(j);assert.equal(e.estado,'retenido');assert.equal(new Date(e.reclamo_hasta)-new Date(e.codigo_at),48*3600000);assert.equal(Number((await balance(j.soc)).saldo_disponible),0);
- await rpc('chamba_tick',[]);assert.equal((await custody(j)).estado,'retenido');await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);await rpc('chamba_tick',[]);assert.equal(Number((await balance(j.soc)).saldo_disponible),8700);assert.equal(Number((await balance(j.soc)).saldo_bloqueado),0);assert.equal((await row("select count(*)::int n from libro_contable where pedido_id=$1 and destino='comisiones'",[j.jid])).n,1);
+ await rpc('chamba_tick',[]);assert.equal((await custody(j)).estado,'retenido');await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);await rpc('chamba_tick',[]);assert.equal(Number((await balance(j.soc)).saldo_disponible),8200);assert.equal(Number((await balance(j.soc)).saldo_bloqueado),0);assert.equal((await row("select count(*)::int n from libro_contable where pedido_id=$1 and destino='comisiones'",[j.jid])).n,1);
  await assert.rejects(claim(j),/48 horas/);
  });
  await t.test('no code after seven days refunds client in full and charges no commission',async()=>{
  const j=await job();await pay(j);await db.query("update custodias set codigo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await assert.rejects(finish(j),/plazo/);await rpc('chamba_tick',[]);assert.equal((await custody(j)).estado,'devuelto');assert.equal(Number((await balance(j.cli)).saldo_disponible),10000);assert.equal(Number((await balance(j.soc)).saldo_disponible),0);assert.equal((await row("select count(*)::int n from libro_contable where pedido_id=$1 and destino='comisiones'",[j.jid])).n,0);
  });
  await t.test('code just before deadline wins; duplicate code and tick cannot refund',async()=>{const j=await job();await pay(j);await db.query("update custodias set codigo_hasta=clock_timestamp()+interval '1 minute' where pedido_id=$1",[j.jid]);await finish(j);await db.query("update custodias set codigo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);assert.equal((await custody(j)).estado,'retenido');});
- for(const [name,portion,fee,price] of [['full client',100,130000,10000],['full partner',0,130000,10000],['45/55',45,130000,10000],['minimum fee 45/55',45,100000,2000]])await t.test('administrative split '+name,async()=>{
+ for(const [name,portion,fee,price] of [['full client',100,180000,10000],['full partner',0,180000,10000],['45/55',45,180000,10000],['minimum fee 45/55',45,100000,2000]])await t.test('administrative split '+name,async()=>{
  const j=await job(price);await pay(j);await finish(j);const r=await claim(j);assert.equal((await custody(j)).estado,'en_disputa');await assert.rejects(claim(j),/48 horas|ya tiene/);await assert.rejects(rpc('chamba_claim',[j.soc,'resolve',r.id,{cliente_centavos:price*portion,motivo:'Resolución'}]),/administración/);
  await rpc('chamba_claim',[admin,'take',r.id,{}]);const result=await rpc('chamba_claim',[admin,'resolve',r.id,{cliente_centavos:price*portion,motivo:'Resolución fundada'}]);assert.equal(result.estado,'finalizado');assert.equal(Number(result.comision_cliente)+Number(result.comision_socio),fee);assert.equal(Number((await balance(j.cli)).saldo_disponible)*100,price*portion-Math.round(fee*portion/100));assert.equal(Number((await balance(j.soc)).saldo_disponible)*100,price*(100-portion)-(fee-Math.round(fee*portion/100)));
  const before=(await row('select count(*)::int n from libro_contable where pedido_id=$1',[j.jid])).n;await rpc('chamba_claim',[admin,'resolve',r.id,{cliente_centavos:0,motivo:'Retry'}]);assert.equal((await row('select count(*)::int n from libro_contable where pedido_id=$1',[j.jid])).n,before);
@@ -142,7 +159,7 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await t.test('withdrawal is atomic, idempotent, limited by balance and ledger is immutable',async()=>{
  const args={request_id:id(),centavos:10000,destino:'Cuenta simulada',motivo:'Prueba'};await rpc('chamba_withdraw',[admin,args]);const count=(await row("select count(*)::int n from libro_contable where motivo='retiro_simulado'")).n;await rpc('chamba_withdraw',[admin,args]);assert.equal((await row("select count(*)::int n from libro_contable where motivo='retiro_simulado'")).n,count);await assert.rejects(rpc('chamba_withdraw',[admin,{...args,request_id:id(),centavos:999999999999}]),/insuficiente/);await assert.rejects(db.exec("update libro_contable set motivo='edited'"),/inmutable/);await assert.rejects(db.exec('delete from auditoria'),/inmutable/);
  });
- await t.test('commission correction adds ledger entry, cannot exceed original commission',async()=>{const j=await job();await pay(j);await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);const data={pedido_id:j.jid,titular_id:j.cli,centavos:10000,motivo:'Corrección fundada',request_id:id()};await rpc('chamba_adjust',[admin,data]);await rpc('chamba_adjust',[admin,data]);assert.equal(Number((await balance(j.cli)).saldo_disponible),100);await assert.rejects(rpc('chamba_adjust',[admin,{...data,request_id:id(),centavos:130000}]),/supera/);});
+ await t.test('commission correction adds ledger entry, cannot exceed original commission',async()=>{const j=await job();await pay(j);await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);const data={pedido_id:j.jid,titular_id:j.cli,centavos:10000,motivo:'Corrección fundada',request_id:id()};await rpc('chamba_adjust',[admin,data]);await rpc('chamba_adjust',[admin,data]);assert.equal(Number((await balance(j.cli)).saldo_disponible),100);await assert.rejects(rpc('chamba_adjust',[admin,{...data,request_id:id(),centavos:180000}]),/supera/);});
  await t.test('reminders at days 3,5,6; outbox lease and retry acknowledgement',async()=>{const j=await job();await pay(j);await db.query("update custodias set pagado_at=clock_timestamp()-interval '6 days 1 minute' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);await rpc('chamba_tick',[]);assert.equal((await row("select count(*)::int n from notificaciones where pedido_id=$1 and clave like '%recordatorio%'",[j.jid])).n,5);const notices=(await db.query('select * from chamba_outbox_claim()')).rows;assert.equal(notices.length,5);const n=notices[0];await rpc('chamba_outbox_ack',[n.id,n.lease,'retry']);assert.equal((await row('select lease from notificaciones where id=$1',[n.id])).lease,null);await rpc('chamba_outbox_ack',[n.id,id(),null]);assert.equal((await row('select enviado_at from notificaciones where id=$1',[n.id])).enviado_at,null);});
  await t.test('private tables and financial RPCs are denied to browser roles',async()=>{for(const table of ['custodias','reclamos','reclamo_adjuntos','libro_contable','saldo_lotes','auditoria','notificaciones','chamba_config']){assert.equal((await row("select has_table_privilege('anon',$1,'SELECT') a,has_table_privilege('authenticated',$1,'SELECT') b",[table])).a,false);assert.equal((await row('select relrowsecurity r from pg_class where oid=$1::regclass',[table])).r,true);}assert.equal((await row("select has_function_privilege('anon','chamba_tick()','EXECUTE') v")).v,false);});
  }finally{await db.close();}

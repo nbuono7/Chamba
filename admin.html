@@ -273,20 +273,32 @@
       <!-- PAGOS -->
       <div class="page" id="page-pagos">
         <div class="page-title">Pagos y comisiones</div>
-        <div class="page-sub">Seguimiento de ingresos de ChamBA.</div>
+        <div class="page-sub">Importes simulados, antes de costos de cobro.</div>
+        <details class="card" style="padding:24px;margin-bottom:24px">
+          <summary style="cursor:pointer;font-weight:600">Códigos y bonos · Simular un beneficio</summary>
+          <p style="margin:16px 0">Comisión total: 18%, mínimo $1.000. Reserva prevista para el procesador: 5%. Esta calculadora no genera códigos ni acredita bonos.</p>
+          <form id="promo-preview-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:end">
+            <label>Valor del trabajo ($)<input name="total" type="number" min="1001" max="100000000" step="1" value="100000" required style="display:block;width:100%;padding:12px"/></label>
+            <label>Descuento sobre el trabajo<select name="porcentaje" id="promo-porcentaje" required style="display:block;width:100%;padding:12px"></select></label>
+            <label>Crédito del socio a simular ($)<input name="credito" type="number" min="0" max="100000000" step="1" value="0" required style="display:block;width:100%;padding:12px"/></label>
+            <button type="submit" class="btn btn-primary">Calcular distribución</button>
+          </form>
+          <p style="margin:16px 0">Del 14% al 100% está bloqueado. Los créditos solo descuentan comisiones futuras; no son dinero retirable.</p>
+          <div id="promo-preview-result" role="status" aria-live="polite"></div>
+        </details>
         <div class="metrics">
-          <div class="metric teal"><div class="metric-label">Comisiones cobradas</div><div class="metric-val" id="p-cobrado">$0</div></div>
+          <div class="metric teal"><div class="metric-label">Comisiones totales</div><div class="metric-val" id="p-cobrado">$0</div></div>
           <div class="metric amber"><div class="metric-label">Pendiente de liberar</div><div class="metric-val" id="p-pendiente">$0</div></div>
           <div class="metric blue"><div class="metric-label">Ticket promedio</div><div class="metric-val" id="p-ticket">$0</div></div>
           <div class="metric teal"><div class="metric-label">Conversión oferta → pago</div><div class="metric-val" id="p-conversion">0%</div></div>
         </div>
         <div class="card">
-          <div class="card-header"><div class="card-title">Comisión ganada por día (últimos 14 días)</div></div>
+          <div class="card-header"><div class="card-title">Comisión total por día (últimos 14 días)</div></div>
           <div style="display:flex;gap:6px;align-items:flex-end;padding:20px 20px 8px;height:130px" id="grafico-ingresos"></div>
         </div>
         <div class="card">
           <div class="card-header"><div class="card-title">Pedidos con monto</div></div>
-          <table><thead><tr><th>Servicio</th><th>Total trabajo</th><th>Comisión (13%, mínimo $1.000)</th><th>Estado</th></tr></thead><tbody id="pagos-tbody"></tbody></table>
+          <table><thead><tr><th>Servicio</th><th>Total trabajo</th><th>Comisión registrada</th><th>Estado</th></tr></thead><tbody id="pagos-tbody"></tbody></table>
         </div>
       </div>
 
@@ -343,6 +355,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/assets/pages/admin-promociones.js" defer></script>
 <script src="/assets/pages/admin-0.js" defer></script>
 <script src="/assets/pages/admin-events.js" defer></script>
 </body>

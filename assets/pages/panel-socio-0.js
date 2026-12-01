@@ -207,7 +207,7 @@ function renderDisponibles() {
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
     ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
           ${t.urgencia === 'Alta' ? `<div style="font-size:12px;color:var(--red);margin-bottom:6px">Urgencia alta: podés cobrar un poco más.</div>` : ''}
-          ${t.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido al cliente: <strong>${Chamba.escape(fmt(t.precio_sugerido_ia))}</strong><br>Tu parte: <strong>${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).neto))}</strong> · ChamBA: ${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).comision))} (13%, mínimo $1.000)</div>` : ''}
+          ${t.precio_sugerido_ia ? `<div class="trabajo-ia">🤖 Precio sugerido al cliente: <strong>${Chamba.escape(fmt(t.precio_sugerido_ia))}</strong><br>Tu parte: <strong>${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).neto))}</strong> · Comisión total: ${Chamba.escape(fmt(Chamba.quote(t.precio_sugerido_ia).comision))} (${Chamba.escape(Chamba.feeLabel())})</div>` : ''}
           <div id="form-${Chamba.escape(t.id)}" style="display:none" class="oferta-form">
             <div class="form-group" style="margin-bottom:8px"><label>Tu precio (lo que el cliente paga)</label><input type="number" id="precio-${Chamba.escape(t.id)}" placeholder="Ej: 15000" ${Chamba.bind("input",function(event){calcNeto(`${t.id}`)})}/></div>
             <div id="preview-${Chamba.escape(t.id)}" class="oferta-preview"></div>
@@ -310,7 +310,7 @@ function toggleNegSocio(id) { const el=document.getElementById(id); el.style.dis
 function calcNeto(id) {
   const precio = parseFloat(document.getElementById('precio-'+id).value) || 0;
   const preview = document.getElementById('preview-'+id);
-  if (precio > 0) { preview.style.display='block'; preview.innerHTML = Chamba.html(`Vas a recibir: <strong>${Chamba.escape(fmt(Chamba.quote(precio).neto))}</strong> · ChamBA cobra: <strong>${Chamba.escape(fmt(Chamba.quote(precio).comision))}</strong> (13%, mínimo $1.000)`); }
+  if (precio > 0) { preview.style.display='block'; preview.innerHTML = Chamba.html(`Vas a recibir: <strong>${Chamba.escape(fmt(Chamba.quote(precio).neto))}</strong> · Comisión total: <strong>${Chamba.escape(fmt(Chamba.quote(precio).comision))}</strong> (${Chamba.escape(Chamba.feeLabel())})`); }
   else preview.style.display = 'none';
 }
 
@@ -654,7 +654,7 @@ function renderTarjetaIA(r) {
     ${r.diagnostico ? `<div style="font-size:13px;margin-bottom:8px"><strong>Diagnóstico:</strong> ${Chamba.escape(r.diagnostico)}</div>` : ''}
     ${r.recomendacion ? `<div style="font-size:13px;margin-bottom:10px"><strong>💡 Consejo:</strong> ${Chamba.escape(r.recomendacion)}</div>` : ''}
     <div style="font-size:12px;color:var(--text-soft);border-top:1px solid var(--border);padding-top:8px">
-      Precio sugerido para publicar: <strong style="color:var(--teal-dark)">${Chamba.escape(fmt(r.precio_cliente))}</strong> · El socio recibiría ${Chamba.escape(fmt(r.precio_socio))} · ChamBA cobra ${Chamba.escape(fmt(r.comision_chamba))} (13%, mínimo $1.000)
+      Precio sugerido para publicar: <strong style="color:var(--teal-dark)">${Chamba.escape(fmt(r.precio_cliente))}</strong> · El socio recibiría ${Chamba.escape(fmt(r.precio_socio))} · Comisión total ${Chamba.escape(fmt(r.comision_chamba))} (${Chamba.escape(Chamba.feeLabel())})
     </div>`;
 }
 
