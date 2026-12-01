@@ -14,6 +14,41 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
 
+ await t.test('push delivery follows session ownership, isolates leases and stops after logout',async()=>{
+  const a=await person(),b=await person('socio'),sa=id(),sb=id();
+  await db.query('insert into usuario_sesiones(id,usuario_id) values($1,$2),($3,$4)',[sa,a,sb,b]);
+  const token='ExpoPushToken[synthetic-test-device]';
+  await assert.rejects(rpc('chamba_push_register',[a,sb,token,'ios',true]),/Sesión/);
+  await rpc('chamba_notify',[[a],'push-old','Old','Old']);
+  await rpc('chamba_push_register',[a,sa,token,'ios',true]);
+  await rpc('chamba_notify',[[a],'push-new','New','New']);
+  let claimed=(await db.query('select * from chamba_push_claim()')).rows;
+  assert.equal(claimed.length,1); assert.equal(claimed[0].usuario_id,a);
+  assert.equal((await db.query('select * from chamba_push_claim()')).rows.length,0);
+  const first=claimed[0];
+  await rpc('chamba_push_ack',[first.id,id(),'entregado']);
+  assert.equal((await row('select estado from push_entregas where id=$1',[first.id])).estado,'pendiente');
+  await rpc('chamba_push_ack',[first.id,first.lease,'recibo','ticket']);
+  await db.query("update push_entregas set siguiente_at=clock_timestamp()-interval '1 minute' where id=$1",[first.id]);
+  claimed=(await db.query('select * from chamba_push_claim()')).rows;assert.equal(claimed[0].estado,'recibo');
+  await rpc('chamba_push_register',[b,sb,token,'android',true]);
+  await rpc('chamba_push_ack',[first.id,claimed[0].lease,'fallido',null,'DeviceNotRegistered',true]);
+  assert.equal((await row('select activo from push_dispositivos where token=$1',[token])).activo,true);
+  await rpc('chamba_notify',[[b],'push-b','New','New']);
+  claimed=(await db.query('select * from chamba_push_claim()')).rows;assert.equal(claimed.length,1);assert.equal(claimed[0].usuario_id,b);
+  await db.query('update usuario_sesiones set revocada_at=clock_timestamp() where id=$1',[sb]);
+  assert.equal((await db.query('select * from chamba_push_claim()')).rows.length,0);
+  assert.equal((await row('select estado from push_entregas where id=$1',[claimed[0].id])).estado,'cancelado');
+  for(const table of ['push_entregas','push_dispositivos']) assert.equal((await row("select has_table_privilege('authenticated',$1,'SELECT') v",[table])).v,false);
+  assert.equal((await row("select has_function_privilege('anon','chamba_push_claim()','EXECUTE') v")).v,false);
+ });
+ await t.test('messages and offers notify only the recipient without adding email traffic',async()=>{
+ const j=await job();let notices=(await db.query('select * from notificaciones where pedido_id=$1 and enviar_email=false',[j.jid])).rows;
+ assert.equal(notices.length,1);assert.equal(notices[0].usuario_id,j.cli);assert.equal(notices[0].titulo,'Nueva oferta');
+ await pay(j);const retry=id();await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);
+ notices=(await db.query("select * from notificaciones where pedido_id=$1 and titulo='Nuevo mensaje'",[j.jid])).rows;
+ assert.equal(notices.length,1);assert.equal(notices[0].usuario_id,j.soc);assert.equal(notices[0].enviar_email,false);assert.ok(!notices[0].mensaje.includes('Private'));
+ });
  await t.test('favorites notify once, eligible competitors see anonymous prices and completed chats never reopen',async()=>{
   const j=await job();const rival=await person('socio'), outsider=await person('socio');
   await db.query("update ubicaciones set lat=0,lng=0 where usuario_id=$1",[outsider]);
