@@ -13,6 +13,8 @@ function useAppState() {
   const [mode, setModeState] = useState<Mode>("cliente");
   const [jobsRevision, setJobsRevision] = useState(0);
   const refreshJobs = () => setJobsRevision((value) => value + 1);
+  const [restoreRevision, setRestoreRevision] = useState(0);
+  const [restoreBlocked, setRestoreBlocked] = useState(false);
   const [ready, setReady] = useState(false);
   const [menu, setMenu] = useState(false);
   const [register, setRegister] = useState<false | "create" | "verify">(false);
@@ -21,7 +23,11 @@ function useAppState() {
   const dark =
     appearance === "dark" || (appearance === "system" && system === "dark");
   const theme = useThemeTransition(dark, ready);
-  async function signOut() {
+  async function signOut(revoke = true) {
+    if (revoke && token) {
+      try { await api('/api/usuarios/logout', token, {}); }
+      catch (e) { if (!(e instanceof ApiError) || e.status !== 401) throw e; }
+    }
     setUser(null);
     setToken(undefined);
     setModeState("cliente");
@@ -51,12 +57,20 @@ function useAppState() {
         const saved = await storage.get("session");
         if (saved) {
           const rows = await api<User[]>("/api/usuarios", saved);
-          if (alive && rows[0]) await acceptSession(saved, rows[0]);
+          if (alive && rows[0]) {
+            let activeToken = saved;
+            try {
+              const upgraded = await api<{token:string}>('/api/usuarios/sesion', saved, {});
+              activeToken = upgraded.token;
+            } catch (e) { if (e instanceof ApiError && e.status === 401) throw e; }
+            if (alive) await acceptSession(activeToken, rows[0]);
+          }
         }
       } catch (e) {
+        if (alive) setRestoreBlocked(!(e instanceof ApiError && e.status === 401));
         if (e instanceof ApiError && e.status === 401)
           await storage.remove("session");
-        if (alive) setSessionError("Iniciá sesión para continuar.");
+        if (alive) setSessionError(e instanceof ApiError && e.status === 401 ? "Iniciá sesión para continuar." : "No pudimos recuperar tu sesión. Revisá la conexión y volvé a intentar.");
       } finally {
         if (alive) setReady(true);
       }
@@ -64,7 +78,7 @@ function useAppState() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [restoreRevision]);
   async function request<T>(
     path: string,
     body?: unknown,
@@ -74,7 +88,7 @@ function useAppState() {
       return await api<T>(path, token, body, 30000, method);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        await signOut();
+        await signOut(false);
         setSessionError("Tu sesión cambió. Volvé a ingresar.");
         setLogin(true);
       }
@@ -99,6 +113,8 @@ function useAppState() {
     mode,
     setMode,
     ready,
+    restoreBlocked,
+    retrySession: () => { setRestoreBlocked(false); setReady(false); setRestoreRevision(value => value + 1); },
     colors: theme.colors,
     dark: theme.dark,
     appearance,

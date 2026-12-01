@@ -8,6 +8,7 @@ import {
   FlatList,
   RefreshControl,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { Conversations } from "./social/Chat";
 import { Folder } from "./social/Folder";
@@ -487,7 +488,7 @@ export function Profile() {
         <Button
           secondary
           title="Cerrar sesión"
-          onPress={() => void signOut()}
+          onPress={() => void signOut().catch(e => Alert.alert("No pudimos cerrar la sesión", e.message))}
         />
       )}
       <Copy muted size={13}>

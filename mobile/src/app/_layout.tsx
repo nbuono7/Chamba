@@ -1,3 +1,4 @@
+import { Button, Copy } from "../ui";
 import React from "react";
 import { Notifications } from "../social/Notifications";
 import { View, Pressable, ActivityIndicator } from "react-native";
@@ -19,7 +20,7 @@ const icons: Record<string, React.ComponentProps<typeof Ionicons>["name"]> = {
   profile: "person-outline",
 };
 function Navigation() {
-  const { colors, dark, ready, setMenu, user } = useApp();
+  const { colors, dark, ready, setMenu, user, restoreBlocked, retrySession } = useApp();
   if (!ready)
     return (
       <View
@@ -32,6 +33,7 @@ function Navigation() {
         <ActivityIndicator color={colors.accent} />
       </View>
     );
+  if (restoreBlocked) return <View style={{flex:1,justifyContent:"center",padding:24,gap:16,backgroundColor:colors.background}}><Copy>No pudimos recuperar tu sesión. Revisá tu conexión.</Copy><Button title="Reintentar" onPress={retrySession}/></View>;
   return (
     <>
       <StatusBar style={dark ? "light" : "dark"} />

@@ -15,7 +15,7 @@ window.onload = async () => {
   document.getElementById('dash-date').textContent = new Date().toLocaleDateString('es-AR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
   cargarTodo();
 };
-function doLogout() { localStorage.removeItem('chamba_user'); localStorage.removeItem('chamba_token'); window.location.href = '/'; }
+function doLogout() { return Chamba.logout(); }
 
 window.addEventListener('storage', (e) => {
   if (e.key === 'chamba_user' && e.newValue) {
@@ -93,14 +93,14 @@ function renderDashboard() {
   document.getElementById('m-clientes').textContent = clientes.length;
   document.getElementById('m-socios').textContent = socios.filter(s => s.estado === 'aprobado').length;
   document.getElementById('m-pendientes').textContent = socios.filter(s => s.estado === 'pendiente').length;
-  document.getElementById('dash-pedidos').innerHTML = Chamba.html(pedidos.slice(0,5).map(p => `<tr><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>${Chamba.escape((p.descripcion||'').slice(0,40))}...</td><td>${badge(p.estado)}</td><td>${Chamba.escape(fmtDate(p.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verPedido(`${p.id}`)})}>Ver</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No hay pedidos aún</td></tr>');
+  document.getElementById('dash-pedidos').innerHTML = Chamba.tableRows(pedidos.slice(0,5).map(p => `<tr><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>${Chamba.escape((p.descripcion||'').slice(0,40))}...</td><td>${badge(p.estado)}</td><td>${Chamba.escape(fmtDate(p.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verPedido(`${p.id}`)})}>Ver</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty">No hay pedidos aún</td></tr>');
   const pending = socios.filter(s => s.estado === 'pendiente');
-  document.getElementById('dash-socios-pending').innerHTML = Chamba.html(pending.length ? pending.map(s => `<tr><td class="td-primary">${Chamba.escape(s.nombre)}</td><td>${Chamba.escape(s.especialidad||'—')}</td><td>${Chamba.escape(fmtDate(s.created_at))}</td><td><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${s.id}`)})}>Revisar</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">No hay pendientes ✅</td></tr>');
+  document.getElementById('dash-socios-pending').innerHTML = Chamba.tableRows(pending.length ? pending.map(s => `<tr><td class="td-primary">${Chamba.escape(s.nombre)}</td><td>${Chamba.escape(s.especialidad||'—')}</td><td>${Chamba.escape(fmtDate(s.created_at))}</td><td><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${s.id}`)})}>Revisar</button></td></tr>`).join('') : '<tr><td colspan="4" class="empty">No hay pendientes ✅</td></tr>');
 }
 
 function renderPedidos(lista) {
   const data = (lista || pedidos).filter(p => filtroPedidos === 'todos' || p.estado === filtroPedidos);
-  document.getElementById('pedidos-tbody').innerHTML = Chamba.html(data.length ? data.map(p => `<tr><td style="font-size:11px;color:var(--text-soft)">${Chamba.escape(p.id.slice(0,8))}</td><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>${Chamba.escape((p.descripcion||'').slice(0,45))}${Chamba.escape(p.descripcion?.length>45?'...':'')}</td><td>${badge(p.estado)}</td><td>${Chamba.escape(fmtDate(p.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verPedido(`${p.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay pedidos</td></tr>');
+  document.getElementById('pedidos-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(p => `<tr><td style="font-size:11px;color:var(--text-soft)">${Chamba.escape(p.id.slice(0,8))}</td><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>${Chamba.escape((p.descripcion||'').slice(0,45))}${Chamba.escape(p.descripcion?.length>45?'...':'')}</td><td>${badge(p.estado)}</td><td>${Chamba.escape(fmtDate(p.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verPedido(`${p.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay pedidos</td></tr>');
 }
 function filtrarPedidos(f, btn) { filtroPedidos=f; document.querySelectorAll('#page-pedidos .filter-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderPedidos(); }
 function buscarPedidos(q) { renderPedidos(q ? pedidos.filter(p => (p.servicio||'').toLowerCase().includes(q.toLowerCase())) : null); }
@@ -108,7 +108,7 @@ function buscarPedidos(q) { renderPedidos(q ? pedidos.filter(p => (p.servicio||'
 function renderClientesReg(lista) {
   const data = lista || usuarios.filter(u => u.tipo === 'cliente');
   document.getElementById('clientes-reg-count').textContent = `${data.length} clientes registrados`;
-  document.getElementById('clientes-reg-tbody').innerHTML = Chamba.html(data.length ? data.map(u => `<tr><td class="td-primary">${Chamba.escape(u.nombre)}</td><td>${Chamba.escape(u.email)}</td><td>${Chamba.escape(u.telefono||'—')}</td><td>${badge(u.estado)}</td><td>${Chamba.escape(fmtDate(u.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${u.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay clientes registrados aún</td></tr>');
+  document.getElementById('clientes-reg-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(u => `<tr><td class="td-primary">${Chamba.escape(u.nombre)}</td><td>${Chamba.escape(u.email)}</td><td>${Chamba.escape(u.telefono||'—')}</td><td>${badge(u.estado)}</td><td>${Chamba.escape(fmtDate(u.created_at))}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${u.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No hay clientes registrados aún</td></tr>');
 }
 
 function contarSociosPorRubro() {
@@ -148,13 +148,13 @@ function renderSociosReg(lista) {
   renderResumenSocios();
   const socios = usuarios.filter(u => u.tipo === 'socio');
   const data = (lista || socios).filter(s => filtroSocios === 'todos' || s.estado === filtroSocios);
-  document.getElementById('socios-reg-tbody').innerHTML = Chamba.html(data.length ? data.map(s => `<tr><td class="td-primary">${Chamba.escape(s.nombre)}</td><td>${Chamba.escape(s.nombre_usuario ? '@'+s.nombre_usuario : '—')}</td><td>${Chamba.escape(s.especialidad||'—')}</td><td>${Chamba.escape(s.dni||'—')}</td><td>${Chamba.escape(s.promedio_estrellas ? s.promedio_estrellas+' ⭐' : '—')}</td><td>${badge(s.estado)}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${s.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="7" class="empty">No hay socios</td></tr>');
+  document.getElementById('socios-reg-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(s => `<tr><td class="td-primary">${Chamba.escape(s.nombre)}</td><td>${Chamba.escape(s.nombre_usuario ? '@'+s.nombre_usuario : '—')}</td><td>${Chamba.escape(s.especialidad||'—')}</td><td>${Chamba.escape(s.dni||'—')}</td><td>${Chamba.escape(s.promedio_estrellas ? s.promedio_estrellas+' ⭐' : '—')}</td><td>${badge(s.estado)}</td><td><button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){verUsuario(`${s.id}`)})}>Ver</button></td></tr>`).join('') : '<tr><td colspan="7" class="empty">No hay socios</td></tr>');
 }
 function filtrarSocios(f, btn) { filtroSocios=f; document.querySelectorAll('#sub-users-socios .filter-tab').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderSociosReg(); }
 
 function renderSolicitudes(lista) {
   const data = (lista || solicitudesMatricula).filter(s => filtroSolicitudes === 'todos' || s.estado === filtroSolicitudes);
-  document.getElementById('solicitudes-tbody').innerHTML = Chamba.html(data.length ? data.map(s => {
+  document.getElementById('solicitudes-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(s => {
     const socio = usuarios.find(u => u.id === s.socio_id);
     return `<tr>
       <td class="td-primary">${Chamba.escape(socio ? socio.nombre : '—')}</td>
@@ -176,7 +176,7 @@ async function resolverSolicitud(id, estado) {
 
 function renderDisputas(lista) {
   const data = (lista || disputas).filter(d => filtroDisputas === 'todos' || d.estado === filtroDisputas);
-  document.getElementById('disputas-tbody').innerHTML = Chamba.html(data.length ? data.map(d => {
+  document.getElementById('disputas-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(d => {
     const pedido = pedidos.find(p => p.id === d.pedido_id);
     const reportante = usuarios.find(u => u.id === d.creado_por);
     return `<tr>
@@ -204,7 +204,7 @@ async function resolverDisputa(id) {
 
 function renderIdentificacion(lista) {
   const data = (lista || verificacionesIdentidad).filter(v => filtroIdentificacion === 'todos' || v.estado === filtroIdentificacion);
-  document.getElementById('identificacion-tbody').innerHTML = Chamba.html(data.length ? data.map(v => {
+  document.getElementById('identificacion-tbody').innerHTML = Chamba.tableRows(data.length ? data.map(v => {
     const socio = usuarios.find(u => u.id === v.socio_id);
     const links = (v.archivos || []).map(a => `<a href="${Chamba.escape(a.url)}" target="_blank" rel="noopener noreferrer" rel="noopener">${Chamba.escape(a.label)}</a>`).join(' · ');
     return `<tr>
@@ -226,7 +226,7 @@ async function resolverIdentificacion(id, estado) {
 
 function renderEspecialidades() {
   const { conteo } = contarSociosPorRubro();
-  document.getElementById('especialidades-tbody').innerHTML = Chamba.html(especialidades.length ? especialidades.map(e => {
+  document.getElementById('especialidades-tbody').innerHTML = Chamba.tableRows(especialidades.length ? especialidades.map(e => {
     const n = conteo[e.nombre] || 0;
     return `<tr>
       <td class="td-primary">${Chamba.escape(e.nombre)}</td>
@@ -278,7 +278,7 @@ function renderPagos() {
     </div>`;
   }).join(''));
 
-  document.getElementById('pagos-tbody').innerHTML = Chamba.html(conMonto.length ? conMonto.map(p => `<tr><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>$${Chamba.escape(Number(p.precio_cliente).toLocaleString('es-AR'))}</td><td style="color:var(--teal);font-weight:500">$${Chamba.escape(Number(p.comision||0).toLocaleString('es-AR'))}</td><td>${badge(p.estado)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">No hay pagos</td></tr>');
+  document.getElementById('pagos-tbody').innerHTML = Chamba.tableRows(conMonto.length ? conMonto.map(p => `<tr><td class="td-primary">${Chamba.escape(p.servicio||'—')}</td><td>$${Chamba.escape(Number(p.precio_cliente).toLocaleString('es-AR'))}</td><td style="color:var(--teal);font-weight:500">$${Chamba.escape(Number(p.comision||0).toLocaleString('es-AR'))}</td><td>${badge(p.estado)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">No hay pagos</td></tr>');
 }
 
 // MODAL PEDIDO — SOLO VISUALIZACIÓN + ELIMINAR (sin asignar/estado/monto)

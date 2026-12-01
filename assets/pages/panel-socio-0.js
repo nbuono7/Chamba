@@ -73,7 +73,7 @@ window.onload = async () => {
   }
 };
 
-function doLogout() { Chamba.clearDraft(); localStorage.removeItem('chamba_user'); localStorage.removeItem('chamba_token'); window.location.href = '/'; }
+function doLogout() { return Chamba.logout(); }
 function iniciales(nombre) { return (nombre || '').trim().split(/\s+/).slice(0,2).map(p => p[0]).join('').toUpperCase(); }
 
 async function cargarEspecialidades() {

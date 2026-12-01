@@ -99,11 +99,20 @@ async function auth(req, res, next) {
     if(!uuid(claims.id)) return res.status(401).json({error:'Sesión inválida.'});
     const [current] = await sb(`usuarios?id=eq.${claims.id}&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad`);
     if(!current || (!['aprobado','baja','suspendido'].includes(current.estado) && !pendingClient(current)) || !current.email_verificado || current.tipo!==claims.tipo || current.session_version!==(claims.sv||0)) return res.status(401).json({error:'Tu sesión cambió. Iniciá sesión nuevamente.'});
+    if(claims.sid){
+      if(!uuid(claims.sid))return res.status(401).json({error:'Sesión inválida.'});
+      const [session]=await sb(`usuario_sesiones?id=eq.${claims.sid}&usuario_id=eq.${current.id}&revocada_at=is.null&select=id`);
+      if(!session)return res.status(401).json({error:'Esta sesión se cerró. Iniciá sesión nuevamente.'});
+    }else if(current.tipo!=='admin' && !claims.exp){
+      return res.status(401).json({error:'Sesión inválida.'});
+    }
+    req.sessionId=claims.sid;
+    req.sessionClaims=claims;
     const limitedState=['baja','suspendido'].includes(current.estado);
     if(limitedState && current.tipo==='admin')return res.status(403).json({error:'El acceso administrativo de esta cuenta está suspendido.'});
     if(current.tipo==='admin' && claims.mfa!==true)return res.status(401).json({error:'Ingresá nuevamente con contraseña y código.'});
     if(limitedState && claims.scope!=='limited')return res.status(401).json({error:'Tu sesión cambió. Iniciá sesión nuevamente.'});
-    if(limitedState && !/^\/api\/(custodia\/(me|config|trabajos)|reclamos(?:\/|$)|saldo(?:\/|$)|notificaciones(?:\/|$))/.test(req.path))return res.status(403).json({error:'Tu cuenta tiene acceso limitado a reclamos y retiro de saldo.'});
+    if(limitedState && req.path!=='/api/usuarios/logout' && req.path!=='/api/usuarios/sesion' && !/^\/api\/(custodia\/(me|config|trabajos)|reclamos(?:\/|$)|saldo(?:\/|$)|notificaciones(?:\/|$))/.test(req.path))return res.status(403).json({error:'Tu cuenta tiene acceso limitado a reclamos y retiro de saldo.'});
     // Review permits customer actions only; never promote the stored professional status.
     req.usuario = pendingClient(current) ? {...current,tipo:'cliente',tipo_registrado:'socio'} : current;
     next();
@@ -140,7 +149,15 @@ const sb = async (path, method='GET', body=null) => {
  }
 };
 
-function signToken(user,mfa=false) { return jwt.sign({id:user.id,tipo:user.tipo,email:user.email,nombre:user.nombre,sv:user.session_version||0,mfa:user.tipo==='admin' && mfa,scope:['baja','suspendido'].includes(user.estado)?'limited':'full'},JWT_SECRET,{expiresIn:user.tipo==='admin'?'1h':'7d',algorithm:'HS256'}); }
+function signToken(user,mfa=false) {
+ return (async()=>{
+  const claims={id:user.id,tipo:user.tipo,email:user.email,nombre:user.nombre,sv:user.session_version||0,mfa:user.tipo==='admin' && mfa,scope:['baja','suspendido'].includes(user.estado)?'limited':'full'};
+  if(user.tipo==='admin')return jwt.sign(claims,JWT_SECRET,{expiresIn:'1h',algorithm:'HS256'});
+  const sid=crypto.randomUUID();
+  await sb('usuario_sesiones','POST',{id:sid,usuario_id:user.id});
+  return jwt.sign({...claims,sid},JWT_SECRET,{algorithm:'HS256'});
+ })();
+}
 const secretHash=value=>crypto.createHash('sha256').update(String(value)).digest('hex');
 const splitServices=value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean);
 function textValue(value,max=2000) { if(typeof value!=='string'||!value.trim()||value.length>max) {const e=new Error('Completá los campos con datos válidos.');e.status=400;throw e;}return value.trim(); }
@@ -692,6 +709,19 @@ app.post('/api/usuarios/registro', async (req, res) => {
   res.json({ ok: true, tipo, estado });
 });
 
+// Upgrade existing, still-valid sessions without asking for credentials again.
+app.post('/api/usuarios/sesion',limited(60,15*60000),auth,async(req,res)=>{
+ res.set('Cache-Control','no-store');
+ if(req.sessionId||req.usuario.tipo==='admin')return res.json({token:req.headers.authorization.replace('Bearer ','')});
+ const user={...req.usuario,tipo:req.usuario.tipo_registrado||req.usuario.tipo};
+ res.json({token:await signToken(user)});
+});
+app.post('/api/usuarios/logout',auth,async(req,res)=>{
+ if(req.sessionId)await sb(`usuario_sesiones?id=eq.${req.sessionId}&usuario_id=eq.${req.usuario.id}`,'PATCH',{revocada_at:new Date().toISOString()});
+ else await sb(`usuarios?id=eq.${req.usuario.id}`,'PATCH',{session_version:req.usuario.session_version+1});
+ res.json({ok:true});
+});
+
 app.post('/api/usuarios/login', async (req, res) => {
   const { identificador, password } = req.body;
   if(typeof identificador!=='string'||typeof password!=='string')return res.status(400).json({error:'Completá usuario y contraseña.'});
@@ -716,7 +746,7 @@ app.post('/api/usuarios/login', async (req, res) => {
     return res.json({ok:true,requires_mfa:true,email:user.email,challenge});
   }
   const { password_hash, ...safeUser } = user;
-  const token = signToken(user);
+  const token = await signToken(user);
   res.json({ ok: true, usuario: safeUser, token });
 });
 
@@ -834,7 +864,7 @@ app.post('/api/verificar-codigo', async (req, res) => {
     const user = users[0];
     if ((!['aprobado','baja','suspendido'].includes(user.estado) && !pendingClient(user)) || !user.email_verificado) return res.status(403).json({ error: 'Tu cuenta fue suspendida. Contactanos si creés que es un error.' });
     const { password_hash, ...safeUser } = user;
-    const token = signToken(user,!!adminUser);
+    const token = await signToken(user,!!adminUser);
     res.json({ ok: true, usuario: safeUser, token });
   } catch (e) {
     console.error('❌ Error en /verificar-codigo:', e.message, e.supabase?.code || '');

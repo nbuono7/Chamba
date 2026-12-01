@@ -19,7 +19,7 @@ Escanear el QR desde Expo Go compatible con SDK 58, con el teléfono y la comput
 - Menú lateral con cambio de modo para Socios y Empresas aprobados.
 - Cuenta en revisión limitada al modo Cliente, con aviso personalizado.
 - Apariencia clara, oscura o del dispositivo; preferencia guardada en dispositivos nativos.
-- Ingreso con usuario y contraseña existentes. Token nativo en SecureStore; la vista web guarda la sesión solo en memoria. No se guarda la contraseña.
+- Ingreso con usuario y contraseña existentes. Token nativo en SecureStore; la vista web conserva la sesión en el navegador. No se guarda la contraseña.
 - Catálogo real con buscador, logos e íconos originales y casa ilustrada.
 - Consulta de pedidos por rol, conversaciones activas por nombre y saldos reales del entorno simulado.
 - Estados de carga, errores, reintento y renovación manual de la lista de trabajos.
@@ -103,3 +103,9 @@ Billetera → Mis reclamos → Ver detalle e imágenes: participantes, descripci
 ### Orientación IA al crear un pedido
 
 El análisis opcional usa la descripción y hasta cuatro fotos mediante el endpoint existente. Muestra orientación, rango estimado y urgencia sugerida; sólo cambia la urgencia si el usuario lo elige. Editar texto o fotos oculta el resultado anterior. Un error no impide publicar. No se hicieron llamadas al proveedor de IA durante las pruebas automáticas. Verificar en dispositivo análisis con y sin fotos, respuesta lenta, indisponibilidad y edición posterior.
+
+### Sesiones persistentes
+
+Clientes, Socios y Empresas conservan su sesión al cerrar y reabrir. El backend registra una sesión revocable por dispositivo, sin vencimiento automático; Cerrar sesión la revoca antes de borrar el token local. Se conservan los controles de cambio de contraseña, rol, estado y versión de sesión. Administración mantiene una hora de duración y MFA. Las sesiones antiguas todavía válidas se actualizan al abrir; una sesión antigua ya vencida requiere ingresar una vez. Borrar datos del navegador/app también elimina el acceso local.
+
+Verificación manual pendiente: ingresar en iOS/Android/web, cerrar completamente y reabrir, cerrar sesión y comprobar el rechazo del token anterior, repetir con Socio y Empresa. Sin red, la app permite reintentar recuperar la sesión sin borrar credenciales; para revocar al cerrar sesión se requiere conexión.

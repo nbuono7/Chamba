@@ -13,7 +13,7 @@ function harness(responses=[],current){
  mockSb:async(...args)=>{if(args[0].includes('&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad'))return current instanceof Error?Promise.reject(current):[current||{...activeUser,estado:'aprobado',email_verificado:true,session_version:0}];calls.push(args);const out=responses.shift();if(out instanceof Error)throw out;return out||[];}};
  const a=source.indexOf('const sb = async'),b=source.indexOf('function signToken',a);
  vm.runInNewContext((source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b)).replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);
- return {calls,storageCalls,async request(verb,path,user,body){activeUser=user;let r=request(sandbox.module.exports)[verb](path);if(user)r=r.set('Authorization','Bearer '+jwt.sign({mfa:user.tipo==='admin',...user,sv:0},'test-secret'));if(body)r=r.send(body);return r;}};
+ return {calls,storageCalls,async request(verb,path,user,body,rawToken){activeUser=user;let r=request(sandbox.module.exports)[verb](path);if(user)r=r.set('Authorization','Bearer '+jwt.sign({mfa:user.tipo==='admin',...user,sv:0},'test-secret',{expiresIn:'7d'}));if(rawToken)r=r.set('Authorization','Bearer '+rawToken);if(body)r=r.send(body);return r;}};
 }
 const chat={usuario_id:client.id,profesional_id:partner.id,chat_habilitado:true,revision:2};
 test('chat denies anonymous and unrelated users without reading messages',async()=>{
@@ -205,4 +205,31 @@ test('request photos are private, owned by request creator and only signed for e
  const body=h.calls.find(c=>c[1]==='POST')[2];assert.equal(body.fotos_paths.length,1);assert.ok(body.fotos_paths[0].startsWith('pedidos/'+client.id+'/'));assert.equal(body.fotos,undefined);
  const denied=harness([[{usuario_id:client.id,profesional_id:partner.id,fotos_paths:['private.jpg']}],new Error('not eligible')]);assert.equal((await denied.request('get','/api/pedidos/'+job+'/fotos',stranger)).status,403);assert.equal(denied.storageCalls.length,0);
  const allowed=harness([[{usuario_id:client.id,profesional_id:partner.id,fotos_paths:['private.jpg']}],[]]);assert.equal((await allowed.request('get','/api/pedidos/'+job+'/fotos',partner)).status,200);assert.equal(allowed.storageCalls.length,1);
+});
+
+test('customer and provider sessions remain valid beyond seven days and are stored per device',async()=>{
+ for(const tipo of ['cliente','socio']){
+  const u={...client,tipo,email:'session@example.invalid',estado:'aprobado',email_verificado:true,session_version:0,password_hash:await require('bcryptjs').hash('Example123!',4)};
+  const h=harness([[u],[]]);const r=await h.request('post','/api/usuarios/login',null,{identificador:u.email,password:'Example123!'});
+  assert.equal(r.status,200);const claims=jwt.verify(r.body.token,'test-secret',{clockTimestamp:Math.floor(Date.now()/1000)+365*86400});
+  assert.equal(claims.exp,undefined);assert.ok(claims.sid);assert.equal(h.calls[1][0],'usuario_sesiones');assert.equal(h.calls[1][2].usuario_id,u.id);
+  const alive=harness([[{id:claims.sid}],[]]);assert.equal((await alive.request('get','/api/usuarios',u,null,r.body.token)).status,200);
+  const closed=harness([[]]);assert.equal((await closed.request('get','/api/usuarios',u,null,r.body.token)).status,401);
+  const changed=harness([],{...u,session_version:1});assert.equal((await changed.request('get','/api/usuarios',u,null,r.body.token)).status,401);
+ }
+});
+test('logout revokes only the current persistent session and upgrade preserves pending provider identity',async()=>{
+ const sid='55555555-5555-4555-8555-555555555555';
+ const token=jwt.sign({...client,sv:0,sid},'test-secret');
+ const h=harness([[{id:sid}],[]]);const r=await h.request('post','/api/usuarios/logout',client,{},token);
+ assert.equal(r.status,200);assert.equal(h.calls[1][1],'PATCH');assert.match(h.calls[1][0],new RegExp('id=eq.'+sid+'&usuario_id=eq.'+client.id));assert.ok(h.calls[1][2].revocada_at);
+ const pending={...partner,estado:'pendiente',email_verificado:true,session_version:0};
+ const upgrade=harness([[]],pending);const result=await upgrade.request('post','/api/usuarios/sesion',partner,{});
+ assert.equal(result.status,200);assert.equal(jwt.verify(result.body.token,'test-secret').tipo,'socio');
+});
+test('session database outages do not invalidate saved credentials and legacy tokens retain expiration',async()=>{
+ const sid='55555555-5555-4555-8555-555555555555';
+ const token=jwt.sign({...client,sv:0,sid},'test-secret');
+ const h=harness([Object.assign(Error('unavailable'),{status:503})]);assert.equal((await h.request('get','/api/usuarios',client,null,token)).status,503);
+ const expired=jwt.sign({...client,sv:0},'test-secret',{expiresIn:-1});assert.equal((await harness().request('get','/api/usuarios',client,null,expired)).status,401);
 });
