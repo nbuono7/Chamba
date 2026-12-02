@@ -70,7 +70,7 @@ window.Chamba=(()=>{
  async function chat(job,request,user,legacyRole,older=false){
   const key=user.id+':'+job;
   let state=chats.get(key);
-  if(!state){state={items:[],latest:null,before:null,revision:null,follow:true,top:0};chats.set(key,state);}
+  if(!state){state={acknowledged:new Set(),items:[],latest:null,before:null,revision:null,follow:true,top:0};chats.set(key,state);}
   function render(prepend=false){
    const box=document.getElementById('chat-'+job);if(!box)return;
    const same=state.element===box,oldHeight=same?box.scrollHeight:0,oldTop=same?box.scrollTop:state.top;
@@ -103,6 +103,12 @@ window.Chamba=(()=>{
     if(!older&&result.latest)state.latest=result.latest;
    }
    render(older);
+   const box=document.getElementById('chat-'+job);
+   if(box?.getClientRects().length&&!document.hidden){
+    const ids=state.items.filter(m=>m.autor_id!==user.id&&!state.acknowledged.has(m.id)).map(m=>m.id);
+    for(let i=0;i<ids.length;i+=50){const batch=ids.slice(i,i+50);try{await request('/api/mensajes/'+job+'/leidos','POST',{ids:batch});batch.forEach(id=>state.acknowledged.add(id));document.dispatchEvent(new Event('chamba-notifications-read'));}catch{break;}}
+   }
+
   })();
   try{await state.loading;}catch(e){if(e.status===403){state.items=[];state.before=null;state.latest=null;const box=document.getElementById('chat-'+job);if(box){box.textContent='Esta conversación está cerrada.';box.closest('.chat-box')?.querySelectorAll('input,button').forEach(el=>el.disabled=true);}messages.delete(job);}throw e;}finally{state.loading=null;}
  }

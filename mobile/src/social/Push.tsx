@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { AppState, Linking, Platform } from "react-native";
 import Constants from "expo-constants";
@@ -78,7 +79,11 @@ export function PushReceiver() {
       module = N;
       N.setNotificationHandler({ handleNotification: async n => ({ shouldShowBanner: active && n.request.content.data?.usuario_id === userId, shouldShowList: active && n.request.content.data?.usuario_id === userId, shouldPlaySound: false, shouldSetBadge: false }) });
       const handle = (response: NotificationResponse) => {
-        if (active && response.notification.request.content.data?.usuario_id === userId) openNotifications();
+        if (active && response.notification.request.content.data?.usuario_id === userId) {
+          const id = response.notification.request.content.data?.notificacion_id;
+          if (typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id)) router.push({pathname:"/activity", params:{notice:id}});
+          else openNotifications();
+        }
         N.clearLastNotificationResponse();
       };
       subscriptions.push(N.addNotificationResponseReceivedListener(handle), N.addPushTokenListener(() => void restore()));

@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,13 +9,14 @@ import { Copy, Title, Button } from "../ui";
 import { Back } from "./Back";
 type Notice = {
   id: string;
+  destino?: string | null;
   titulo: string;
   mensaje: string;
   created_at: string;
   leida_at?: string;
 };
 export function Notifications({ inbox = false }: { inbox?: boolean }) {
-  const { user, token, colors, notificationOpen: open, setNotificationOpen: setOpen } = useApp();
+  const { user, token, colors, notificationRevision, refreshNotifications, notificationOpen: open, setNotificationOpen: setOpen } = useApp();
   const [rows, setRows] = useState<Notice[]>([]);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
@@ -38,7 +40,7 @@ export function Notifications({ inbox = false }: { inbox?: boolean }) {
       active = false;
       clearInterval(timer);
     };
-  }, [user, token, open, revision]);
+  }, [user, token, open, revision, notificationRevision]);
   if (!user) return null;
   return (
     <>
@@ -88,15 +90,11 @@ export function Notifications({ inbox = false }: { inbox?: boolean }) {
                 accessibilityLabel={`${n.titulo}. ${n.leida_at ? "Leída" : "Marcar como leída"}`}
                 onPress={() => {
                   void api("/api/notificaciones/" + n.id + "/leida", token, {})
-                    .then(() =>
-                      setRows((r) =>
-                        r.map((x) =>
-                          x.id === n.id
-                            ? { ...x, leida_at: new Date().toISOString() }
-                            : x,
-                        ),
-                      ),
-                    )
+                    .then(() => {
+                      setRows(r => r.map(x => x.id === n.id ? {...x, leida_at:new Date().toISOString()} : x));
+                      refreshNotifications();
+                      if (n.destino) { setOpen(false); router.push({pathname:"/activity", params:{notice:n.id}}); }
+                    })
                     .catch(() =>
                       setError("No pudimos marcar la notificación."),
                     );

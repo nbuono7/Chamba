@@ -125,7 +125,7 @@ export function Conversations() {
     </Page>
   );
 }
-function Chat({ job, close }: { job: Job; close: () => void }) {
+export function Chat({ job, close }: { job: Job; close: () => void }) {
   const app = useApp();
   const { token, user, colors } = app;
   const [rows, setRows] = useState<Message[]>([]);
@@ -208,6 +208,22 @@ function Chat({ job, close }: { job: Job; close: () => void }) {
       clearInterval(timer);
     };
   }, [job.id, token]);
+  const acknowledged = useRef(new Set<string>());
+  const { refreshNotifications } = app;
+  useEffect(() => {
+    if (closed || AppState.currentState !== "active") return;
+    let active = true;
+    const ids = rows.filter(m => m.autor_id !== user?.id && !acknowledged.current.has(m.id)).map(m => m.id);
+    void (async () => {
+      for (let i = 0; i < ids.length && active; i += 50) {
+        const batch = ids.slice(i, i + 50);
+        await api("/api/mensajes/" + job.id + "/leidos", token, { ids: batch });
+        batch.forEach(id => acknowledged.current.add(id));
+        if (active) refreshNotifications();
+      }
+    })().catch(() => {});
+    return () => { active = false; };
+  }, [rows, closed, job.id, token, user?.id, refreshNotifications]);
   async function send() {
     if (sending.current || closed || readOnlyRef.current || !text.trim()) return;
     sending.current = true;

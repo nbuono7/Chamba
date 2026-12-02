@@ -80,6 +80,7 @@ function Navigation() {
           lazy: true,
         })}
       >
+        <Tabs.Screen name="activity" options={{ href: null }} />
         <Tabs.Screen name="index" options={{ title: "Inicio" }} />
         <Tabs.Screen name="jobs" options={{ title: "Mis trabajos" }} />
         <Tabs.Screen name="messages" options={{ title: "Mensajes" }} />

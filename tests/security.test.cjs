@@ -251,7 +251,7 @@ test('campaign creation rejects 14% and arbitrary lifecycle actions',async()=>{
 });
 
 test('private registries reject all roles and other admins before reading private data',async()=>{
- for(const u of [null,client,partner,{...stranger,tipo:'admin'}])for(const path of ['/api/privado/personas','/api/privado/trabajos?formato=csv','/api/privado/reclamos','/api/privado/personas/'+client.id+'/documentos']){
+ for(const u of [null,client,partner,{...stranger,tipo:'admin'}])for(const path of ['/api/privado/personas','/api/privado/trabajos?formato=csv','/api/privado/trabajos?formato=xlsx','/api/privado/reclamos','/api/privado/personas/'+client.id+'/documentos']){
  const h=harness();const r=await h.request('get',path,u);assert.equal(r.status,u?403:401);assert.equal(h.calls.length,0);}
 });
 test('owner registry paginates, uses explicit projections and records access',async()=>{
@@ -286,4 +286,16 @@ test('referral campaign API rejects customer rewards and out-of-range credit or 
 });
 test('registration rejects client referral and malformed tokens before uploading',async()=>{
  for(const body of [{tipo:'cliente',codigo_referido:'RF1234567890ABCDEF'},{tipo:'socio',codigo_referido:'bad'},{tipo:'socio',codigo_referido:{}}]){const h=harness();const r=await h.request('post','/api/usuarios/registro',null,{...body,nombre:'Prueba',email:'prueba@example.invalid'});assert.equal(r.status,400);assert.equal(h.storageCalls.length,0);assert.equal(h.calls.length,0);}
+});
+test('message acknowledgements only update own notices for received messages in this assignment',async()=>{
+ const id='55555555-5555-4555-8555-555555555555';
+ const denied=harness([[chat]]);assert.equal((await denied.request('post','/api/mensajes/'+job+'/leidos',stranger,{ids:[id]})).status,403);assert.equal(denied.calls.length,1);
+ const h=harness([[chat],[{id}],[]]);assert.equal((await h.request('post','/api/mensajes/'+job+'/leidos',client,{ids:[id]})).status,200);
+ assert.match(h.calls[1][0],/revision=eq.2/);assert.ok(h.calls[1][0].includes('autor_id=neq.'+client.id));assert.ok(h.calls[2][0].includes('usuario_id=eq.'+client.id));assert.ok(h.calls[2][0].includes('clave=in.(mensaje:'+id+')'));assert.match(h.calls[2][0],/leida_at=is.null/);
+ const empty=harness([[chat],[]]);assert.equal((await empty.request('post','/api/mensajes/'+job+'/leidos',client,{ids:[id]})).status,200);assert.equal(empty.calls.length,2);
+ const invalid=harness();assert.equal((await invalid.request('post','/api/mensajes/'+job+'/leidos',client,{ids:['unsafe)']})).status,400);assert.equal(invalid.calls.length,0);
+});
+test('notification detail is owner scoped and provides structured navigation without private key',async()=>{
+ const h=harness([[{id:job,clave:'mensaje:internal',pedido_id:job,titulo:'Aviso'}]]);const r=await h.request('get','/api/notificaciones/'+job,client);assert.equal(r.status,200);assert.equal(r.body.destino,'chat');assert.equal(r.body.clave,undefined);assert.ok(h.calls[0][0].includes('usuario_id=eq.'+client.id));
+ const absent=harness([[]]);assert.equal((await absent.request('get','/api/notificaciones/'+job,stranger)).status,404);
 });

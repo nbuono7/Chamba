@@ -63,5 +63,5 @@
  document.addEventListener('click',e=>{const b=e.target.closest('[data-action],[data-close]');if(!b)return;if(b.dataset.close){$(b.dataset.close).close();return;}action(async()=>{if(b.dataset.action==='nuevo')newClaim(b.dataset.id);if(b.dataset.action==='detalle')await detail(b.dataset.id);if(b.dataset.action==='leida'){await api('/api/notificaciones/'+b.dataset.id+'/leida','POST',{});await load();}},b);});
  $('salir').addEventListener('click',()=>Chamba.run(()=>Chamba.logout()));
  if(!localStorage.getItem('chamba_token')){location.replace('/login');return;}
- action(async()=>{await load();const id=new URLSearchParams(location.search).get('pedido');if(id&&jobs.some(j=>j.id===id)&&me.tipo!=='admin')newClaim(id);});
+ action(async()=>{await load();const q=new URLSearchParams(location.search),claim=q.get('reclamo');if(claim&&/^[0-9a-f-]{36}$/i.test(claim)){await detail(claim);return;}const id=q.get('pedido');if(id&&jobs.some(j=>j.id===id)&&me.tipo!=='admin')newClaim(id);});
 })();

@@ -16,6 +16,8 @@ function useAppState() {
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [restoreBlocked, setRestoreBlocked] = useState(false);
   const [ready, setReady] = useState(false);
+  const [notificationRevision, setNotificationRevision] = useState(0);
+  const refreshNotifications = useCallback(() => setNotificationRevision(v => v + 1), []);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const openNotifications = useCallback(() => setNotificationOpen(true), []);
   const [menu, setMenu] = useState(false);
@@ -109,7 +111,7 @@ function useAppState() {
     setMenu(false);
   }
   return {
-    notificationOpen, setNotificationOpen, openNotifications,
+    notificationOpen, setNotificationOpen, openNotifications, notificationRevision, refreshNotifications,
     jobsRevision,
     refreshJobs,
     user,
