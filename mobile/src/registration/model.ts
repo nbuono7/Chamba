@@ -8,6 +8,7 @@ export type Specialty = {
 export type Draft = {
   kind: AccountKind;
   nombre: string;
+  codigo_referido: string;
   email: string;
   telefono: string;
   nombre_usuario: string;
@@ -45,6 +46,7 @@ export function emptyDraft(kind: AccountKind = "cliente"): Draft {
   return {
     kind,
     nombre: "",
+    codigo_referido: "",
     email: "",
     telefono: "",
     nombre_usuario: "",
@@ -68,6 +70,7 @@ export function emptyDraft(kind: AccountKind = "cliente"): Draft {
 }
 export function validateStep(d: Draft, step: number): string | undefined {
   if (step === 1) {
+    if(d.kind!=="cliente"&&d.codigo_referido.trim()&&!/^RF[A-F0-9]{16}$/.test(d.codigo_referido.trim().toUpperCase()))return "Revisá el código de invitación (RF y 16 caracteres).";
     if (
       !d.nombre.trim() ||
       !d.telefono.trim() ||
@@ -172,6 +175,7 @@ export function registrationPayload(d: Draft) {
   const professional = {
     ...base,
     tipo: "socio",
+    ...(d.codigo_referido.trim()?{codigo_referido:d.codigo_referido.trim().toUpperCase()}:{}),
     dni: d.dni.replace(/[. ]/g, ""),
     experiencia: d.experiencia.trim(),
     direccion_trabajo: d.direccion_trabajo.trim(),

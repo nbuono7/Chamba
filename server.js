@@ -440,8 +440,9 @@ app.get('/api/admin/promociones/personas',auth,soloAdmin,async(req,res)=>res.jso
 app.post('/api/admin/promociones',limited(20,15*60000),auth,soloAdmin,async(req,res)=>{
  const b=req.body;
  if(!uuid(b.request_id)||!Number.isInteger(b.porcentaje)||b.porcentaje<1||b.porcentaje>13||!Number.isSafeInteger(b.minimo_centavos)||b.minimo_centavos<0||b.minimo_centavos>10000000000||!['cliente','socio','empresa','profesionales','todos'].includes(b.destinatario)||typeof b.mensaje!=='string'||!b.mensaje.trim()||b.mensaje.length>1000||typeof b.motivo_privado!=='string'||!b.motivo_privado.trim()||b.motivo_privado.length>2000||!Number.isFinite(Date.parse(b.inicio))||!Number.isFinite(Date.parse(b.fin))||Date.parse(b.fin)<=Date.parse(b.inicio)||!Array.isArray(b.usuarios)||b.usuarios.length>500||b.usuarios.some(x=>!uuid(x)))return res.status(400).json({error:'Revisá destinatarios, vigencia y beneficio (1% a 13%).'});
+ if(b.bono_referido_centavos!==undefined&&(!Number.isSafeInteger(b.bono_referido_centavos)||b.bono_referido_centavos<1||b.bono_referido_centavos>100000000||!Number.isInteger(b.max_referidos)||b.max_referidos<1||b.max_referidos>100||!['socio','empresa','profesionales'].includes(b.destinatario)))return res.status(400).json({error:'Revisá el bono y el máximo de referidos. Solo corresponde a profesionales.'});
  const f=b.filtros;if(!f||typeof f!=='object'||Array.isArray(f)||Object.entries(f).some(([k,v])=>!['edad_min','edad_max','meses_min','meses_max','pedidos_min','pedidos_max','trabajos_min','trabajos_max'].includes(k)||!Number.isInteger(v)||v<0||v>999999))return res.status(400).json({error:'Filtros inválidos.'});
- try{res.json(await sb('rpc/chamba_campaign_manage','POST',{p_actor:req.usuario.id,p_action:'crear',p_id:b.request_id,p_data:pick(b,['destinatario','porcentaje','minimo_centavos','mensaje','motivo_privado','inicio','fin','filtros','usuarios'])}));}catch{return res.status(400).json({error:'No se pudo crear la campaña. Revisá los rangos y volvé a intentar.'});}
+ try{res.json(await sb('rpc/chamba_campaign_manage','POST',{p_actor:req.usuario.id,p_action:'crear',p_id:b.request_id,p_data:pick(b,['destinatario','porcentaje','minimo_centavos','mensaje','motivo_privado','inicio','fin','filtros','usuarios','bono_referido_centavos','max_referidos'])}));}catch{return res.status(400).json({error:'No se pudo crear la campaña. Revisá los rangos y volvé a intentar.'});}
 });
 app.post('/api/admin/promociones/:id/:action',limited(30,15*60000),auth,soloAdmin,async(req,res)=>{
  if(!uuid(req.params.id)||!['audiencia','lanzar','pausar','reactivar','baja'].includes(req.params.action))return res.status(400).json({error:'Acción inválida.'});
@@ -451,8 +452,10 @@ app.get('/api/promociones',auth,async(req,res)=>{
  const rows=await sb(`promociones_destinatarios?usuario_id=eq.${req.usuario.id}&select=promocion:promociones(id,codigo,destinatario,porcentaje,minimo_centavos,mensaje,inicio,fin,estado)`);
  const uses=await sb(`promociones_usos?usuario_id=eq.${req.usuario.id}&estado=neq.revertido&select=promocion_id,estado`);
  const activation=await sb(`promociones_activaciones?usuario_id=eq.${req.usuario.id}&select=promocion_id`);
- res.json({items:rows.map(x=>({...x.promocion,uso:uses.find(u=>u.promocion_id===x.promocion.id)?.estado||null})),profesional_activo:activation[0]?.promocion_id||null});
+ const referralIds=new Set((await sb(`referidos_invitaciones?usuario_id=eq.${req.usuario.id}&select=promocion_id`)).map(x=>x.promocion_id));
+ res.json({items:rows.filter(x=>!referralIds.has(x.promocion.id)).map(x=>({...x.promocion,uso:uses.find(u=>u.promocion_id===x.promocion.id)?.estado||null})),profesional_activo:activation[0]?.promocion_id||null});
 });
+app.get('/api/referidos',auth,async(req,res)=>res.json(await sb('rpc/chamba_ref_me','POST',{p_actor:req.usuario.id})));
 app.post('/api/promociones/activar-profesional',limited(20,15*60000),auth,async(req,res)=>{
  if(typeof req.body.codigo!=='string'||req.body.codigo.length>12)return res.status(400).json({error:'Código inválido.'});
  try{res.json(await sb('rpc/chamba_campaign_activate','POST',{p_actor:req.usuario.id,p_code:req.body.codigo}));}catch{return res.status(400).json({error:'Código no disponible para tu cuenta profesional o ya utilizado.'});}
@@ -650,6 +653,8 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const email=typeof req.body.email==='string'?req.body.email.trim().toLowerCase():'';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||typeof nombre!=='string'||!nombre.trim()||nombre.length>100)return res.status(400).json({error:'Revisá tu nombre y email.'});
   if (!['cliente', 'socio'].includes(tipo)) return res.status(400).json({ error: 'Tipo de cuenta inválido.' });
+  const codigoReferido=typeof req.body.codigo_referido==='string'?req.body.codigo_referido.trim().toUpperCase():'';
+  if(req.body.codigo_referido!==undefined&&(typeof req.body.codigo_referido!=='string'||(codigoReferido&&(!/^RF[A-F0-9]{16}$/.test(codigoReferido)||tipo!=='socio'))))return res.status(400).json({error:'Código de referido inválido. Solo corresponde a registros profesionales.'});
   const empresa=validarEmpresa(req.body.empresa,tipo);
   if(empresa){
     if(req.body.empresa.profesionales_matriculados!==true)return res.status(400).json({error:'Confirmá que todos tus profesionales cuentan con matrícula en los rubros exigidos.'});
@@ -718,7 +723,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const estado = tipo === 'cliente' ? 'aprobado' : 'pendiente';
   const uid=crypto.randomUUID(), uploads=[];
   let writeStarted=false;
-  const user={id:uid,empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad:especialidadFinal,especialidades_detalle:detalle,dni,experiencia,matricula:empresa?null:(detalle?detalle[0].matricula:matricula),matricula_organismo:empresa?null:(detalle?detalle[0].organismo:matricula_organismo),mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
+  const user={id:uid,...(codigoReferido?{codigo_referido:codigoReferido}:{}),empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad:especialidadFinal,especialidades_detalle:detalle,dni,experiencia,matricula:empresa?null:(detalle?detalle[0].matricula:matricula),matricula_organismo:empresa?null:(detalle?detalle[0].organismo:matricula_organismo),mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
   try {
     if(tipo==='socio') {
       for(const [field,file] of [['dni_foto_path',dni_foto],['foto_perfil_path',foto_perfil],...(documentoFiscal?[['documento_fiscal_path',documentoFiscal]]:[])]) {

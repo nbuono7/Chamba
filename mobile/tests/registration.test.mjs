@@ -162,3 +162,8 @@ test("required photos and upload types/sizes are enforced", () => {
   assert.throws(() => validateUpload("image/jpeg", 0), /vacío/);
   assert.throws(() => validateUpload("text/html", 100, true), /PDF/);
 });
+test('referral code belongs only to professional signup and is normalized',()=>{
+ const professional=fixture('socio');professional.codigo_referido=' rf1234567890abcdef ';assert.equal(registrationPayload(professional).codigo_referido,'RF1234567890ABCDEF');
+ professional.codigo_referido='AA123';assert.match(validateStep(professional,1),/invitación/);
+ const client=fixture();client.codigo_referido='RF1234567890ABCDEF';assert.equal(registrationPayload(client).codigo_referido,undefined);
+});

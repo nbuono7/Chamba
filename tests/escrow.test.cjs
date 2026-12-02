@@ -18,6 +18,54 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  const launch=c=>rpc('chamba_campaign_manage',[admin,'lanzar',c.id,{}]);
  const quote=(j,code='')=>rpc('chamba_promo_quote',[j.cli,j.oid,code]);
  const payPromo=async(j,c,q)=>{const cfg=await row('select codigo_dias,retencion_horas,comision_bps,minimo_centavos from chamba_config');return rpc('chamba_accept_promo_quote',[j.cli,j.oid,10000,cfg,'1234',c?.codigo||'',q.revision]);};
+
+ const referralCampaign=async(inviter,max=2)=>{const cid=id();const c=await rpc('chamba_campaign_manage',[admin,'crear',cid,{destinatario:'socio',porcentaje:1,minimo_centavos:0,mensaje:'Invitá a un socio',motivo_privado:'Prueba referidos',usuarios:[inviter],filtros:{},bono_referido_centavos:3000000,max_referidos:max,inicio:new Date(Date.now()-60000).toISOString(),fin:new Date(Date.now()+86400000).toISOString()}]);await launch(c);return {...c,invite:(await rpc('chamba_ref_me',[inviter])).invitaciones.find(x=>x.bono_centavos===3000000).codigo};};
+ let dniSerial=46000000;
+ const recruit=async(code,dni=String(++dniSerial),tipo='socio')=>{const uid=id();await rpc('chamba_register',[{id:uid,nombre:'Invitado',email:uid+'@example.invalid',tipo,estado:'pendiente',especialidad:'Fletes',dni,codigo_referido:code,nombre_usuario:'u'+uid.replaceAll('-','').slice(0,12)},[{etiqueta:'Casa',direccion:'Test',lat:-34.6,lng:-58.4,tipo:'residencia',predeterminada:true}]]);return uid;};
+ const providerJob=async(soc,cli)=>{cli=cli||await person();const jid=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,lat,lng) values($1,$2,'Fletes','Referido','nuevo',-34.6,-58.4)",[jid,cli]);const offer=await rpc('chamba_job_action',[soc,'offer',jid,{precio:10000}]);return {cli,soc,jid,oid:offer.id};};
+ const release=async(j)=>{await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);};
+ await t.test('referral is attributed atomically and rewards once only after verified approval and released work',async()=>{
+  const inviter=await person('socio'),c=await referralCampaign(inviter),newcomer=await recruit(c.invite);
+  assert.equal(await rpc('chamba_ref_available',[inviter]),0);await rpc('chamba_ref_award',[]);assert.equal(await rpc('chamba_ref_available',[inviter]),0);
+  await assert.rejects(rpc('chamba_campaign_activate',[inviter,c.codigo]),/profesional/);
+  await db.query("update usuarios set estado='aprobado',email_verificado=true where id=$1",[newcomer]);
+  const j=await providerJob(newcomer);await pay(j);await finish(j);assert.equal(await rpc('chamba_ref_available',[inviter]),0);
+  await rpc('chamba_campaign_manage',[admin,'pausar',c.id,{}]);
+  await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);await rpc('chamba_ref_award',[]);
+  assert.equal(await rpc('chamba_ref_available',[inviter]),3000000);assert.equal(Number((await balance(inviter)).saldo_disponible),0);
+  assert.equal((await row("select count(*)::int n from notificaciones where usuario_id=$1 and clave like 'referido:%'",[inviter])).n,1);
+  const stats=(await rpc('chamba_campaign_list',[admin])).find(x=>x.id===c.id);assert.equal(stats.referidos.acreditados,1);assert.equal(stats.referidos.credito_otorgado_centavos,3000000);
+  const next=await providerJob(inviter),q=await quote(next);assert.equal(q.credito_referidos_centavos,130000);assert.equal(q.comision_centavos,50000);
+  await payPromo(next,null,q);await payPromo(next,null,q);assert.equal(await rpc('chamba_ref_available',[inviter]),2870000);
+  const me=await rpc('chamba_ref_me',[inviter]);assert.equal(me.reservado_centavos,130000);
+  await db.query("update custodias set codigo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[next.jid]);await rpc('chamba_tick',[]);
+  assert.equal(await rpc('chamba_ref_available',[inviter]),3000000);assert.equal(Number((await balance(next.cli)).saldo_disponible),10000);
+  const k=await providerJob(inviter),cc=await campaign('cliente',[k.cli],13);await launch(cc);const q2=await quote(k,cc.codigo);assert.equal(q2.credito_referidos_centavos,0);await payPromo(k,cc,q2);assert.equal(await rpc('chamba_ref_available',[inviter]),3000000);
+  const m=await providerJob(inviter),pc=await campaign('socio',[inviter],5);await launch(pc);await rpc('chamba_campaign_activate',[inviter,pc.codigo]);const q3=await quote(m);assert.equal(q3.credito_referidos_centavos,80000);assert.equal(q3.beneficio_profesional_centavos,130000);await payPromo(m,null,q3);await release(m);
+  assert.equal(Number((await row("select descuento from promociones_usos where pedido_id=$1",[m.jid])).descuento),50000);assert.equal((await rpc('chamba_ref_me',[inviter])).utilizado_centavos,80000);
+ });
+
+ await t.test('two checkouts cannot overspend the same referral credit or use an outdated revision',async()=>{
+  const inviter=await person('socio'),c=await referralCampaign(inviter),u=await recruit(c.invite);await db.query("update usuarios set estado='aprobado',email_verificado=true where id=$1",[u]);const first=await providerJob(u);await pay(first);await release(first);
+  await db.query('update referidos_atribuciones set bono_centavos=100000 where invitado_id=$1',[u]);
+  const j=await providerJob(inviter),k=await providerJob(inviter),q=await quote(j),other=await quote(k);assert.equal(q.credito_referidos_centavos,100000);await payPromo(j,null,q);
+  await assert.rejects(payPromo(k,null,other),/beneficio/);assert.equal(await custody(k),undefined);assert.equal(await rpc('chamba_ref_available',[inviter]),0);
+  await payPromo(k,null,await quote(k));assert.equal(Number((await custody(k)).comision),180000);
+ });
+ await t.test('referrals reject old identities, customer role, invalid or paused codes and enforce signup quota',async()=>{
+  const inviter=await person('socio');await db.query('update usuarios set dni=$2 where id=$1',[inviter,'45123456']);const c=await referralCampaign(inviter,1);
+  await assert.rejects(recruit(c.invite,'45123456'),/nueva/);await assert.rejects(recruit(c.invite,'45123457','cliente'),/Invitación/);await assert.rejects(recruit('RF0000000000000000'),/Invitación/);
+  await rpc('chamba_campaign_manage',[admin,'pausar',c.id,{}]);await assert.rejects(recruit(c.invite),/Invitación/);await rpc('chamba_campaign_manage',[admin,'reactivar',c.id,{}]);
+  await recruit(c.invite,'45123458');await assert.rejects(recruit(c.invite,'45123458'),/nueva/);await assert.rejects(recruit(c.invite,'45123459'),/límite/);
+  assert.equal((await row("select count(*)::int n from usuarios where dni='45123459'")).n,0);
+ });
+ await t.test('referrers cannot unlock rewards by hiring their own invitee',async()=>{
+  const inviter=await person('socio'),c=await referralCampaign(inviter),u=await recruit(c.invite);await db.query("update usuarios set estado='aprobado',email_verificado=true where id=$1",[u]);const j=await providerJob(u,inviter);await pay(j);await release(j);assert.equal(await rpc('chamba_ref_available',[inviter]),0);
+ });
+ await t.test('referral data, credits and internal procedures deny direct browser access',async()=>{
+  for(const table of ['referidos_config','referidos_invitaciones','referidos_atribuciones','referidos_usos'])assert.equal((await row("select has_table_privilege('authenticated',$1,'SELECT') v",[table])).v,false);
+  for(const fn of ['chamba_ref_award()','chamba_ref_reserve(uuid,uuid,bigint)','chamba_ref_me(uuid)'])assert.equal((await row("select has_function_privilege('anon',$1,'EXECUTE') v",[fn])).v,false);
+ });
  await t.test('campaign discount changes actual payment and commission without reducing provider net',async()=>{
   const j=await job(),c=await campaign('cliente',[j.cli]);await launch(c);const q=await quote(j,c.codigo);
   assert.equal(q.pagar_centavos,870000);assert.equal(q.comision_centavos,50000);assert.equal(q.neto_profesional_centavos,820000);

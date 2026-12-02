@@ -162,6 +162,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
       | "nombre_usuario"
       | "password"
       | "confirm"
+      | "codigo_referido"
       | "dni"
       | "experiencia",
     label: string,
@@ -260,6 +261,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
                 maxLength: 20,
                 placeholder: "Letras, números o guion bajo",
               })}
+              {professional&&field("codigo_referido","Código de invitación (opcional)",{maxLength:18,autoCapitalize:"characters",autoCorrect:false,placeholder:"RF…"})}
               {field("password", "Contraseña *", {
                 secureTextEntry: true,
                 autoCapitalize: "none",

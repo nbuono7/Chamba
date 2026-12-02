@@ -275,3 +275,15 @@ test('private documents sign only stored paths for ten minutes and log before si
 test('private registry rejects unknown datasets and malformed paging or dates',async()=>{
  const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};for(const path of ['personas?pagina=-1','personas?desde=bad','personas?pagina=1.5']){const h=harness();assert.equal((await h.request('get','/api/privado/'+path,owner)).status,400);assert.equal(h.calls.length,0);}const h=harness();assert.equal((await h.request('get','/api/privado/passwords',owner)).status,404);
 });
+
+test('referral summary uses authenticated identity and rejects anonymous callers',async()=>{
+ const h=harness([{disponible_centavos:0,invitaciones:[]}]);const r=await h.request('get','/api/referidos?usuario_id='+stranger.id,partner);assert.equal(r.status,200);assert.equal(h.calls[0][2].p_actor,partner.id);assert.equal((await harness().request('get','/api/referidos',null)).status,401);
+});
+test('referral campaign API rejects customer rewards and out-of-range credit or quota',async()=>{
+ const admin={...stranger,tipo:'admin'};const base={request_id:job,destinatario:'socio',porcentaje:1,minimo_centavos:0,mensaje:'Invitación',motivo_privado:'Test',inicio:'2026-12-01',fin:'2027-01-01',usuarios:[],filtros:{},bono_referido_centavos:3000000,max_referidos:1};
+ for(const patch of [{destinatario:'cliente'},{max_referidos:0},{max_referidos:101},{bono_referido_centavos:-1},{bono_referido_centavos:100000001}]){const h=harness();assert.equal((await h.request('post','/api/admin/promociones',admin,{...base,...patch})).status,400);assert.equal(h.calls.length,0);}
+ const h=harness([{}]);assert.equal((await h.request('post','/api/admin/promociones',admin,base)).status,200);assert.equal(h.calls[0][2].p_data.bono_referido_centavos,3000000);
+});
+test('registration rejects client referral and malformed tokens before uploading',async()=>{
+ for(const body of [{tipo:'cliente',codigo_referido:'RF1234567890ABCDEF'},{tipo:'socio',codigo_referido:'bad'},{tipo:'socio',codigo_referido:{}}]){const h=harness();const r=await h.request('post','/api/usuarios/registro',null,{...body,nombre:'Prueba',email:'prueba@example.invalid'});assert.equal(r.status,400);assert.equal(h.storageCalls.length,0);assert.equal(h.calls.length,0);}
+});
