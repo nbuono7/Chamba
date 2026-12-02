@@ -9,7 +9,7 @@ const client={id:'11111111-1111-4111-8111-111111111111',tipo:'cliente'},partner=
 function harness(responses=[],current){
  const calls=[];const storageCalls=[];let activeUser;
  const sandbox={console,Buffer,AbortSignal,mockFetch:async(...args)=>{storageCalls.push(args);return {ok:true,json:async()=>({signedURL:"/storage/v1/object/sign/test"})};},setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret'},on(){}},
- require(name){if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
+ require(name){if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
  mockSb:async(...args)=>{if(args[0].includes('&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad'))return current instanceof Error?Promise.reject(current):[current||{...activeUser,estado:'aprobado',email_verificado:true,session_version:0}];calls.push(args);const out=responses.shift();if(out instanceof Error)throw out;return out||[];}};
  const a=source.indexOf('const sb = async'),b=source.indexOf('function signToken',a);
  vm.runInNewContext((source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b)).replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);
@@ -248,4 +248,30 @@ test('campaign management rejects non-admins and scopes benefit queries to authe
 test('campaign creation rejects 14% and arbitrary lifecycle actions',async()=>{
  const admin={...stranger,tipo:'admin'},h=harness();assert.equal((await h.request('post','/api/admin/promociones',admin,{request_id:job,porcentaje:14})).status,400);assert.equal(h.calls.length,0);
  assert.equal((await h.request('post','/api/admin/promociones/'+job+'/depositar',admin,{})).status,400);assert.equal(h.calls.length,0);
+});
+
+test('private registries reject all roles and other admins before reading private data',async()=>{
+ for(const u of [null,client,partner,{...stranger,tipo:'admin'}])for(const path of ['/api/privado/personas','/api/privado/trabajos?formato=csv','/api/privado/reclamos','/api/privado/personas/'+client.id+'/documentos']){
+ const h=harness();const r=await h.request('get',path,u);assert.equal(r.status,u?403:401);assert.equal(h.calls.length,0);}
+});
+test('owner registry paginates, uses explicit projections and records access',async()=>{
+ const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};
+ const h=harness([[{id:client.id,nombre:'Persona'}],[],[]]);const r=await h.request('get','/api/privado/personas?pagina=2',owner);
+ assert.equal(r.status,200);assert.equal(r.body.rows[0].nombre,'Persona');assert.match(h.calls[0][0],/limit=51&offset=50/);assert.doesNotMatch(h.calls[0][0],/password|codigo|select=\*/);assert.equal(h.calls.at(-1)[0],'auditoria');assert.equal(r.headers['cache-control'],'no-store');
+});
+test('private CSV protects formulas and does not include secrets or document URLs',async()=>{
+ const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};
+ const h=harness([[{id:client.id,nombre:'=HYPERLINK("https://evil.invalid")',email:'a@example.invalid'}],[],[]]);const r=await h.request('get','/api/privado/personas?formato=csv',owner);
+ assert.equal(r.status,200);assert.match(r.headers['content-disposition'],/attachment/);assert.match(r.text,/'=HYPERLINK/);assert.doesNotMatch(r.text,/password_hash|dni_foto_path|signedURL/);assert.equal(h.calls.at(-1)[2].accion,'registro_privado_exportado');
+});
+test('private job accounting separates paid totals, actual commission and estimated reserve',async()=>{
+ const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};
+ const h=harness([[{id:job,usuario_id:client.id,profesional_id:partner.id,precio_cliente:87000}],[{id:client.id,nombre:'Cliente'},{id:partner.id,nombre:'Socio'}],[{pedido_id:job,total:8700000,comision:500000,pagado_at:'2026-12-01T00:00:00Z',codigo_at:'2026-12-01T03:30:00Z',configuracion:{promocion:{reserva_centavos:500000,descuento_centavos:1300000}}}],[{pedido_id:job,origen:'custodia',destino:'comisiones',centavos:500000}],[]]);
+ const r=await h.request('get','/api/privado/trabajos',owner);assert.equal(r.status,200);const row=r.body.rows[0];assert.equal(row.pagado_centavos,8700000);assert.equal(row.comision_cobrada_centavos,500000);assert.equal(row.horas_hasta_codigo,3.5);assert.match(row.costo_procesador_real,/simulados/);assert.match(h.calls.find(c=>c[0].startsWith('custodias'))[0],/order=pedido_id.asc/);
+});
+test('private documents sign only stored paths for ten minutes and log before signing',async()=>{
+ const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};const h=harness([[{dni_foto_path:'private/path'}],[]]);const r=await h.request('get','/api/privado/personas/'+client.id+'/documentos',owner);assert.equal(r.status,200);assert.equal(r.body.vence_en_segundos,600);assert.equal(JSON.parse(h.storageCalls[0][1].body).expiresIn,600);assert.equal(h.calls.at(-1)[2].accion,'registro_privado_documentos');
+});
+test('private registry rejects unknown datasets and malformed paging or dates',async()=>{
+ const owner={id:require('../lib/private-records.cjs').OWNER_ID,tipo:'admin'};for(const path of ['personas?pagina=-1','personas?desde=bad','personas?pagina=1.5']){const h=harness();assert.equal((await h.request('get','/api/privado/'+path,owner)).status,400);assert.equal(h.calls.length,0);}const h=harness();assert.equal((await h.request('get','/api/privado/passwords',owner)).status,404);
 });

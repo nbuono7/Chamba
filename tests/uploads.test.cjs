@@ -14,7 +14,7 @@ function harness(kind,mode){
  const calls=[];let saved,uploads=0;
  const user={id:uid,tipo:kind==='identity'?'socio':'cliente',nombre:'Prueba',email:'test@example.invalid',estado:'aprobado',email_verificado:true,session_version:0};
  const sandbox={console:{log(){},warn(){},error(){}},Buffer,AbortSignal,setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret',SUPABASE_URL:'https://test.invalid'},on(){}},
- require(name){if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
+ require(name){if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
  mockFetch:async(url,options={})=>{
   const parsed=new URL(url),method=options.method||'GET';calls.push({url,method,body:options.body});
   if(parsed.pathname.includes('/storage/')){
