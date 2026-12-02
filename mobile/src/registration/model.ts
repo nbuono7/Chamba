@@ -9,6 +9,7 @@ export type Draft = {
   kind: AccountKind;
   nombre: string;
   codigo_referido: string;
+  fecha_nacimiento: string;
   email: string;
   telefono: string;
   nombre_usuario: string;
@@ -47,6 +48,7 @@ export function emptyDraft(kind: AccountKind = "cliente"): Draft {
     kind,
     nombre: "",
     codigo_referido: "",
+    fecha_nacimiento: "",
     email: "",
     telefono: "",
     nombre_usuario: "",
@@ -68,8 +70,15 @@ export function emptyDraft(kind: AccountKind = "cliente"): Draft {
     },
   };
 }
+export function birthDate(value:string){
+ const match=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());if(!match)return undefined;
+ const iso=match[3]+'-'+match[2]+'-'+match[1],date=new Date(iso+'T12:00:00Z');
+ const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso&&iso>='1900-01-01'&&iso<=today?iso:undefined;
+}
 export function validateStep(d: Draft, step: number): string | undefined {
   if (step === 1) {
+    if(d.kind!=="empresa"&&!birthDate(d.fecha_nacimiento))return "Ingresá tu fecha de nacimiento como DD/MM/AAAA.";
     if(d.kind!=="cliente"&&d.codigo_referido.trim()&&!/^RF[A-F0-9]{16}$/.test(d.codigo_referido.trim().toUpperCase()))return "Revisá el código de invitación (RF y 16 caracteres).";
     if (
       !d.nombre.trim() ||
@@ -164,6 +173,7 @@ export function registrationPayload(d: Draft) {
   }
   const base = {
     nombre: d.nombre.trim(),
+    ...(d.kind!=="empresa"?{fecha_nacimiento:birthDate(d.fecha_nacimiento)}:{}),
     email: d.email.trim().toLowerCase(),
     telefono: d.telefono.trim(),
     nombre_usuario: d.nombre_usuario.trim().toLowerCase(),

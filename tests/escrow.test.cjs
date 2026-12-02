@@ -21,7 +21,7 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
 
  const referralCampaign=async(inviter,max=2)=>{const cid=id();const c=await rpc('chamba_campaign_manage',[admin,'crear',cid,{destinatario:'socio',porcentaje:1,minimo_centavos:0,mensaje:'Invitá a un socio',motivo_privado:'Prueba referidos',usuarios:[inviter],filtros:{},bono_referido_centavos:3000000,max_referidos:max,inicio:new Date(Date.now()-60000).toISOString(),fin:new Date(Date.now()+86400000).toISOString()}]);await launch(c);return {...c,invite:(await rpc('chamba_ref_me',[inviter])).invitaciones.find(x=>x.bono_centavos===3000000).codigo};};
  let dniSerial=46000000;
- const recruit=async(code,dni=String(++dniSerial),tipo='socio')=>{const uid=id();await rpc('chamba_register',[{id:uid,nombre:'Invitado',email:uid+'@example.invalid',tipo,estado:'pendiente',especialidad:'Fletes',dni,codigo_referido:code,nombre_usuario:'u'+uid.replaceAll('-','').slice(0,12)},[{etiqueta:'Casa',direccion:'Test',lat:-34.6,lng:-58.4,tipo:'residencia',predeterminada:true}]]);return uid;};
+ const recruit=async(code,dni=String(++dniSerial),tipo='socio')=>{const uid=id();await rpc('chamba_register',[{id:uid,fecha_nacimiento:'2000-01-01',nombre:'Invitado',email:uid+'@example.invalid',tipo,estado:'pendiente',especialidad:'Fletes',dni,codigo_referido:code,nombre_usuario:'u'+uid.replaceAll('-','').slice(0,12)},[{etiqueta:'Casa',direccion:'Test',lat:-34.6,lng:-58.4,tipo:'residencia',predeterminada:true}]]);return uid;};
  const providerJob=async(soc,cli)=>{cli=cli||await person();const jid=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,lat,lng) values($1,$2,'Fletes','Referido','nuevo',-34.6,-58.4)",[jid,cli]);const offer=await rpc('chamba_job_action',[soc,'offer',jid,{precio:10000}]);return {cli,soc,jid,oid:offer.id};};
  const release=async(j)=>{await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);};
  await t.test('referral is attributed atomically and rewards once only after verified approval and released work',async()=>{
@@ -65,6 +65,14 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  await t.test('referral data, credits and internal procedures deny direct browser access',async()=>{
   for(const table of ['referidos_config','referidos_invitaciones','referidos_atribuciones','referidos_usos'])assert.equal((await row("select has_table_privilege('authenticated',$1,'SELECT') v",[table])).v,false);
   for(const fn of ['chamba_ref_award()','chamba_ref_reserve(uuid,uuid,bigint)','chamba_ref_me(uuid)'])assert.equal((await row("select has_function_privilege('anon',$1,'EXECUTE') v",[fn])).v,false);
+ });
+
+ await t.test('age audiences use stored birth dates and exclude missing dates and companies',async()=>{
+  const personId=await person();await db.query("update usuarios set fecha_nacimiento=((clock_timestamp() at time zone 'America/Argentina/Buenos_Aires')::date-interval '25 years')::date where id=$1",[personId]);
+  const c=await campaign('cliente',[personId],10,{edad_min:24,edad_max:26});assert.equal((await rpc('chamba_campaign_manage',[admin,'audiencia',c.id,{}])).cantidad,1);
+  const old=await campaign('cliente',[personId],10,{edad_min:30});assert.equal((await rpc('chamba_campaign_manage',[admin,'audiencia',old.id,{}])).cantidad,0);
+  const uid=id();await rpc('chamba_register',[{id:uid,nombre:'Birth',email:uid+'@example.invalid',tipo:'cliente',estado:'aprobado',fecha_nacimiento:'2000-02-29'},[]]);assert.equal((await row('select fecha_nacimiento::text dob from usuarios where id=$1',[uid])).dob,'2000-02-29');
+  await assert.rejects(rpc('chamba_register',[{id:id(),nombre:'Bad',email:id()+'@example.invalid',tipo:'cliente',estado:'aprobado',fecha_nacimiento:'2001-02-29'},[]]));
  });
  await t.test('campaign discount changes actual payment and commission without reducing provider net',async()=>{
   const j=await job(),c=await campaign('cliente',[j.cli]);await launch(c);const q=await quote(j,c.codigo);
@@ -213,7 +221,7 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  });
  await t.test('registration atomically retains per-specialty licenses and fiscal document path',async()=>{
  const uid=id(),details=[{especialidad:'Gas',matricula:'G123',organismo:'Test'}];
- await rpc('chamba_register',[{id:uid,nombre:'Synthetic',email:uid+'@example.invalid',tipo:'socio',estado:'pendiente',especialidad:'Gas',especialidades_detalle:details,documento_fiscal_path:uid+'/synthetic.pdf'},[]]);
+ await rpc('chamba_register',[{id:uid,fecha_nacimiento:'2000-01-01',nombre:'Synthetic',email:uid+'@example.invalid',tipo:'socio',estado:'pendiente',especialidad:'Gas',especialidades_detalle:details,documento_fiscal_path:uid+'/synthetic.pdf'},[]]);
  const u=await row('select especialidades_detalle,documento_fiscal_path from usuarios where id=$1',[uid]);assert.deepEqual(u.especialidades_detalle,details);assert.equal(u.documento_fiscal_path,uid+'/synthetic.pdf');
  });
  await t.test('company is one provider: custody and proceeds belong to its account',async()=>{

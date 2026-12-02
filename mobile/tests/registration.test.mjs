@@ -11,6 +11,7 @@ function fixture(kind = "cliente") {
   return {
     ...emptyDraft(kind),
     nombre: "Cuenta de prueba",
+    fecha_nacimiento: "01/01/2000",
     email: " TEST@example.com ",
     telefono: "1112345678",
     nombre_usuario: "usuario_prueba",
@@ -166,4 +167,8 @@ test('referral code belongs only to professional signup and is normalized',()=>{
  const professional=fixture('socio');professional.codigo_referido=' rf1234567890abcdef ';assert.equal(registrationPayload(professional).codigo_referido,'RF1234567890ABCDEF');
  professional.codigo_referido='AA123';assert.match(validateStep(professional,1),/invitación/);
  const client=fixture();client.codigo_referido='RF1234567890ABCDEF';assert.equal(registrationPayload(client).codigo_referido,undefined);
+});
+test('personal birth date is validated and sent as ISO while companies omit it',()=>{
+ const d=fixture();for(const value of ['','31/02/2000','29/02/2001','01/01/2999']){d.fecha_nacimiento=value;assert.match(validateStep(d,1),/nacimiento/);}d.fecha_nacimiento='29/02/2000';assert.equal(registrationPayload(d).fecha_nacimiento,'2000-02-29');
+ const e=fixture('empresa');e.fecha_nacimiento='bad';e.empresa={razon_social:'Prueba SA',cuit:'30123456781',domicilio_fiscal:'Calle',representante:'Persona',cargo:'Titular',autorizado:true,profesionales_matriculados:true};assert.equal(registrationPayload(e).fecha_nacimiento,undefined);
 });

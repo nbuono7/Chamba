@@ -15,7 +15,7 @@ La migración actualiza la configuración y el neto de ofertas todavía abiertas
 Implementados en `/promociones` para administración, `/beneficios` en web y Perfil → Códigos y bonos en la app:
 - Borrador con código único, mensaje público, motivo privado, destinatario, personas específicas, rangos de edad/antigüedad/pedidos creados/trabajos completados, porcentaje, mínimo inclusive y fechas.
 - AA para clientes, BB para socios, CC para empresas y CHA para públicos combinados. El prefijo no concede acceso: se verifica la audiencia privada y el rol de uso en servidor.
-- Audiencia consultable antes de lanzar y fijada al lanzamiento. Los rangos de edad excluyen cuentas sin fecha de nacimiento registrada y empresas. Actualmente el registro no recopila fecha de nacimiento: esos filtros no producirán destinatarios hasta contar con ese dato; no se infiere de DNI, nombre ni documentos.
+- Audiencia consultable antes de lanzar y fijada al lanzamiento. Los rangos de edad excluyen cuentas sin fecha de nacimiento registrada y empresas. El registro ahora recopila fecha de nacimiento para nuevos Clientes y Socios; las cuentas anteriores sin ese dato quedan excluidas de los filtros por edad; no se infiere de DNI, nombre ni documentos.
 - Lanzamiento explícito, pausa, reactivación antes de vencer y baja definitiva; las condiciones monetarias son inmutables después de crear la campaña. Para cambiarlas se crea otro borrador. No se crean campañas automáticamente durante un despliegue.
 - Notificación optativa por campana/push al lanzar. No se manda correo con el remitente de pruebas actual. El aviso puede anunciar una campaña futura; el canje siempre valida inicio/fin.
 - Un uso por persona/campaña. El código del cliente se aplica en el checkout; el profesional selecciona un beneficio para su próximo trabajo. Las campañas `cliente` requieren cuenta registrada como cliente; las profesionales no se pueden canjear en un pago como cliente. `todos` permite cualquiera de los roles, con un único uso por persona.
@@ -25,7 +25,7 @@ Implementados en `/promociones` para administración, `/beneficios` en web y Per
 - Si pasan siete días sin código se devuelve solo el importe pagado, sin monetizar el descuento, y se revierte el uso; volver a canjear sigue exigiendo campaña activa y vigente. Un reclamo liquidado consume el uso y reparte sobre el pago y comisión efectivos.
 - KPIs: destinatarios, personas con uso reservado/utilizado, conversión a liquidación, bonificación liquidada, comisión efectiva y neto estimado tras la reserva. No equivalen a rentabilidad incremental causal. Si dos beneficios participan en el mismo trabajo, el ingreso aparece en ambas campañas y no se deben sumar como ingreso global.
 
-Pendiente: campañas por email con remitente apto; captura de fecha de nacimiento; ampliaciones del registro privado (adjuntos de reclamos y filtros adicionales). Ninguno de esos pendientes debe presentarse como activo.
+Pendiente: campañas por email con remitente apto;  ampliaciones del registro privado (adjuntos de reclamos y filtros adicionales). Ninguno de esos pendientes debe presentarse como activo.
 
 ## Registros privados — 2/12/2026
 
@@ -48,3 +48,9 @@ La inscripción durante la vigencia fija el monto prometido: pausar, vencer o da
 El crédito tiene un registro separado del dinero. No se incrementa el saldo retirable al otorgarlo, no vence una vez ganado, y se aplica automáticamente en futuros trabajos. Prioridad: descuento del cliente, cupón porcentual del profesional, crédito fijo por referido. Entre los tres nunca se supera el margen del 13% ni se consume la reserva estimada del 5%. Los créditos se pueden usar parcialmente y el resto se conserva. La revisión del importe se valida de nuevo dentro del bloqueo financiero; un cambio obliga a revisar el pago. Cada trabajo reserva crédito una sola vez; al devolver por falta de código se restituye, y al liquidar se consume. Los trabajos pagados previamente conservan sus condiciones.
 
 KPIs de referidos: registros atribuidos, bonos acreditados, crédito total otorgado y crédito utilizado al liquidar. El portal privado de trabajos también exporta el crédito aplicado separado del cupón porcentual. Las notificaciones por campana/push no incluyen documentación ni disparan correo con el remitente de pruebas. Faltan credenciales/build para probar push nativo en dispositivos reales.
+
+## Fecha de nacimiento en el registro — 2/12/2026
+
+Obligatoria en nuevos registros de Clientes y Socios, en web y app. Empresas no muestran ni envían el campo; el servidor y PostgreSQL descartan ese dato en registros empresariales. Se valida fecha calendario real, desde 1900 hasta el día actual en Argentina. No se agrega una restricción nueva de mayoría de edad. La columna guarda solo la fecha, no una edad que envejezca incorrectamente. Las campañas existentes calculan edad al evaluar audiencia y mantienen la audiencia congelada al lanzar.
+
+Cuentas anteriores permanecen con NULL, sin inferir datos del DNI. La fecha está incluida en los registros privados y su CSV, no en el perfil público. La edición de fechas de cuentas existentes no forma parte de este cambio. Actualizar la app local para que los registros personales incluyan el nuevo campo.

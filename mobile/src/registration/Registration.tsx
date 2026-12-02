@@ -163,6 +163,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
       | "password"
       | "confirm"
       | "codigo_referido"
+      | "fecha_nacimiento"
       | "dni"
       | "experiencia",
     label: string,
@@ -244,6 +245,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
                 company ? "Nombre comercial *" : "Nombre completo *",
                 { maxLength: 100, autoComplete: "name" },
               )}
+              {!company&&field("fecha_nacimiento","Fecha de nacimiento *",{maxLength:10,placeholder:"DD/MM/AAAA",keyboardType:"numbers-and-punctuation",autoCorrect:false})}
               {field("telefono", "Teléfono *", {
                 keyboardType: "phone-pad",
                 autoComplete: "tel",

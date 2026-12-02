@@ -63,6 +63,9 @@ function especialidadesDelSocio() {
 
 function selectTipo(tipo) {
   esEmpresa=tipo==='empresa';
+  document.getElementById('birth-registration').hidden=esEmpresa;
+  document.getElementById('f-nacimiento').disabled=esEmpresa;
+  document.getElementById('f-nacimiento').required=!esEmpresa;
   tipoSeleccionado = esEmpresa?'socio':tipo;
   tipo=tipoSeleccionado;
   document.getElementById('referral-registration').hidden=tipo!=='socio';
@@ -190,7 +193,9 @@ async function registrar() {
   if (errorPassword) return showError(errorPassword);
   if (password !== password2) return showError('Las contraseñas no coinciden.');
 
+  if(!esEmpresa&&!document.getElementById('f-nacimiento').value)return showError('Ingresá tu fecha de nacimiento.');
   const body = { nombre, email, nombre_usuario, telefono, tipo: tipoSeleccionado, password, direccion_residencia };
+  if(!esEmpresa)body.fecha_nacimiento=document.getElementById('f-nacimiento').value;
   if(tipoSeleccionado==='socio'&&document.getElementById('f-referido').value.trim())body.codigo_referido=document.getElementById('f-referido').value.trim().toUpperCase();
 
   if(esEmpresa){
@@ -400,3 +405,5 @@ document.querySelector('#empresa-servicios .address-search').addEventListener('c
 document.getElementById('agregar-especialidad').addEventListener('click',agregarEspecialidad);
 
 (()=>{const field=document.getElementById('f-referido');const code=new URLSearchParams(location.search).get('ref')||'';if(/^RF[A-F0-9]{16}$/i.test(code))field.value=code.toUpperCase();})();
+
+document.getElementById('f-nacimiento').max=new Date().toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});

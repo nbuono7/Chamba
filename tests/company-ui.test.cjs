@@ -56,3 +56,5 @@ test('pending partner and company enter customer panel with the matching review 
  const notice=w.document.getElementById('revision-profesional-aviso');assert.equal(notice.hidden,false);assert.ok(notice.textContent.includes(empresa?'Empresa':'Socio'));assert.match(notice.textContent,/podés pedir servicios/);assert.equal(w.document.getElementById('solicitar-socio-card').hidden,true);dom.window.close();
  }
 });
+
+test('company hides and disables date of birth, switching back restores it',()=>{const dom=new JSDOM(fs.readFileSync(path.join(__dirname,'../registro.html'),'utf8'),{runScripts:'outside-only',url:'https://example.invalid/registro'}),w=dom.window;w.HTMLElement.prototype.scrollIntoView=function(){};w.Chamba={response:async()=>({json:async()=>[]})};w.eval(fs.readFileSync(path.join(__dirname,'../assets/pages/registro-0.js'),'utf8'));w.selectTipo('empresa');const input=w.document.getElementById('f-nacimiento');assert.equal(input.disabled,true);assert.equal(input.required,false);assert.equal(input.parentElement.hidden,true);w.selectTipo('cliente');assert.equal(input.disabled,false);assert.equal(input.required,true);dom.window.close();});
