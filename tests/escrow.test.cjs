@@ -173,11 +173,25 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
   for(const table of ['push_entregas','push_dispositivos']) assert.equal((await row("select has_table_privilege('authenticated',$1,'SELECT') v",[table])).v,false);
   assert.equal((await row("select has_function_privilege('anon','chamba_push_claim()','EXECUTE') v")).v,false);
  });
+
+ await t.test('new job notices respect specialty, approval, distance, blocks and favorite-only jobs',async()=>{
+  const cli=await person(),eligible=await person('socio'),other=await person('socio'),blocked=await person('socio'),pending=await person('socio'),far=await person('socio');
+  await db.query("update usuarios set especialidad='Gas' where id=$1",[other]);await db.query("update usuarios set estado='pendiente' where id=$1",[pending]);await db.query('update ubicaciones set lat=0,lng=0 where usuario_id=$1',[far]);await db.query("insert into relaciones_socio(cliente_id,socio_id,tipo) values($1,$2,'bloqueado')",[cli,blocked]);
+  const j=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,lat,lng) values($1,$2,'Fletes','Private address and description','nuevo',-34.6,-58.4)",[j,cli]);
+  const n=(await db.query("select * from notificaciones where pedido_id=$1 and clave like 'trabajo_disponible:%'",[j])).rows;assert.ok(n.some(r=>r.usuario_id===eligible));for(const u of [cli,other,blocked,pending,far])assert.ok(!n.some(r=>r.usuario_id===u));assert.ok(n.every(r=>r.enviar_email===false&&!r.push_mensaje.includes('Private')));
+  await db.query("update pedidos set descripcion='Changed' where id=$1",[j]);assert.equal(Number((await row("select count(*) n from notificaciones where pedido_id=$1",[j])).n),n.length);
+  const favorite=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,socio_preferido_id) values($1,$2,'Fletes','Favorite','nuevo',$3)",[favorite,cli,far]);const targeted=(await db.query('select * from notificaciones where pedido_id=$1',[favorite])).rows;assert.equal(targeted.length,1);assert.equal(targeted[0].usuario_id,far);
+ });
+ await t.test('push skips new-job announcements after cancellation and skips already read notices',async()=>{
+  const u=await person('socio'),sid=id();await db.query('insert into usuario_sesiones(id,usuario_id) values($1,$2)',[sid,u]);await rpc('chamba_push_register',[u,sid,'ExpoPushToken[notice-test]','ios',true]);
+  const cli=await person(),jid=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,socio_preferido_id) values($1,$2,'Fletes','Test','nuevo',$3)",[jid,cli,u]);await db.query("update pedidos set estado='cancelado' where id=$1",[jid]);const rows=(await db.query('select * from chamba_push_claim()')).rows;assert.ok(!rows.some(r=>r.usuario_id===u));assert.equal((await row("select e.estado from push_entregas e join notificaciones n on n.id=e.notificacion_id where n.pedido_id=$1",[jid])).estado,'cancelado');
+  await db.query('update usuario_sesiones set revocada_at=clock_timestamp() where id=$1',[sid]);
+ });
  await t.test('messages and offers notify only the recipient without adding email traffic',async()=>{
- const j=await job();let notices=(await db.query('select * from notificaciones where pedido_id=$1 and enviar_email=false',[j.jid])).rows;
- assert.equal(notices.length,1);assert.equal(notices[0].usuario_id,j.cli);assert.equal(notices[0].titulo,'Nueva oferta');
- await pay(j);const retry=id();await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);
- notices=(await db.query("select * from notificaciones where pedido_id=$1 and titulo='Nuevo mensaje'",[j.jid])).rows;
+ const j=await job();let notices=(await db.query("select * from notificaciones where pedido_id=$1 and enviar_email=false and clave like 'oferta:%'",[j.jid])).rows;
+ assert.equal(notices.length,1);assert.equal(notices[0].usuario_id,j.cli);assert.equal(notices[0].titulo,'¡Tenés una oferta en Fletes!');
+ await pay(j);assert.equal((await row("select titulo from notificaciones where pedido_id=$1 and usuario_id=$2 and clave=$3",[j.jid,j.soc,j.jid+':pago'])).titulo,'¡Tenés un trabajo pendiente!');const retry=id();await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);await rpc('chamba_send_message',[j.cli,j.jid,retry,'Private chat text']);
+ notices=(await db.query("select * from notificaciones where pedido_id=$1 and clave like 'mensaje:%'",[j.jid])).rows;
  assert.equal(notices.length,1);assert.equal(notices[0].usuario_id,j.soc);assert.equal(notices[0].enviar_email,false);assert.ok(!notices[0].mensaje.includes('Private'));
  });
  await t.test('favorites notify once, eligible competitors see anonymous prices and completed chats never reopen',async()=>{
