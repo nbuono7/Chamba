@@ -14,7 +14,7 @@ El código no equivale a una instalación firmada ni a una prueba en un iPhone. 
 
 ## Backend
 
-`POST /api/notificaciones/dispositivo` autentica usuario y sesión; el dispositivo se vincula a ambos. La cola descarta registros revocados, suspendidos, con versión de sesión anterior o transferidos a otra cuenta. Al cerrar sesión se revoca la sesión en servidor. Un envío ya aceptado por el proveedor puede llegar posteriormente: su texto es genérico y la app no abre avisos de otra cuenta.
+`POST /api/notificaciones/dispositivo` autentica usuario y sesión; el dispositivo se vincula a ambos. La cola descarta registros revocados, suspendidos, con versión de sesión anterior o transferidos a otra cuenta. Al cerrar sesión se revoca la sesión en servidor. Un envío ya aceptado por el proveedor puede llegar posteriormente: su texto no incluye nombres, direcciones ni contenido del chat y la app no abre avisos de otra cuenta.
 
 `POST /api/internal/push` exige `CRON_SECRET` y procesa hasta 20 entregas con lease de cinco minutos. Usa Expo Push Service y consulta recibos a los 15 minutos. Reintenta hasta ocho intentos con espera; DeviceNotRegistered desactiva el registro de esa sesión. `entregado` indica recibo positivo del proveedor, no que la persona haya leído el aviso. Una respuesta perdida puede causar un duplicado (entrega al menos una vez).
 
@@ -29,3 +29,18 @@ Aplicar la migración `20261201115238_mobile_push_delivery.sql`, publicar el bac
 ## Promociones
 
 Las reglas confirmadas y el estado de implementación están en `docs/promociones.md`: comisión total 18%, reserva prevista 5%, descuento máximo habilitado 13% del trabajo y créditos no retirables. No hay campañas activadas ni se emitieron pagos reales.
+
+## Compilación de prueba
+
+`mobile/eas.json` incluye un perfil `preview` de distribución interna: APK para Android y dispositivo físico para iOS (no simulador). `production` queda separado para tiendas. Esto no vincula una cuenta, genera credenciales ni inicia una compilación. Antes de compilar se debe vincular el proyecto Expo real, confirmar sus identificadores, configurar APNs/FCM y registrar el iPhone para la distribución interna. No se necesita Resend para este circuito.
+
+## Avisos cotidianos — 2/12/2026
+
+- Nuevo pedido: «¡Hay un nuevo trabajo!» y «Alguien necesita un servicio de [especialidad]». Solo profesionales aprobados/verificados, del rubro y a hasta 15 km de su ubicación predeterminada. Pedidos dirigidos a un favorito: solo ese profesional, sin límite de distancia. Se respetan bloqueos y se excluye al propio solicitante. Empresas siguen las mismas reglas.
+- Oferta o actualización: «¡Tenés una oferta en [especialidad]!» para el cliente. Contraoferta: aviso al profesional.
+- Contratación: el aviso existente de pago al profesional pasa a «¡Tenés un trabajo pendiente!», sin agregar un segundo aviso por el mismo evento.
+- Mensaje: «¡Tenés un mensaje sin leer!». No se incluye el texto de la conversación. Se conserva la clave única del mensaje, por lo que reintentar el envío no duplica el aviso.
+
+Estos avisos usan campana y cola push, sin email. Las notificaciones antiguas no se reescriben ni se vuelve a anunciar un pedido anterior durante el despliegue. Un trabajo nuevo cancelado, contratado o que ya no sea visible para el profesional se descarta antes de enviar su push; los avisos ya leídos también se descartan antes del envío. Los recibos de envíos ya aceptados se siguen conciliando. El historial de la campana permanece.
+
+El envío push toma exclusivamente las columnas privadas de texto seguro, generadas por plantillas del servidor, y mantiene texto genérico para el resto de los eventos. La campana funciona en Expo Go; la recepción externa en iPhone sigue pendiente de firma e instalación.
