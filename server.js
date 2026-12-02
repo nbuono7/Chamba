@@ -656,6 +656,11 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const codigoReferido=typeof req.body.codigo_referido==='string'?req.body.codigo_referido.trim().toUpperCase():'';
   if(req.body.codigo_referido!==undefined&&(typeof req.body.codigo_referido!=='string'||(codigoReferido&&(!/^RF[A-F0-9]{16}$/.test(codigoReferido)||tipo!=='socio'))))return res.status(400).json({error:'Código de referido inválido. Solo corresponde a registros profesionales.'});
   const empresa=validarEmpresa(req.body.empresa,tipo);
+  const nacimiento=empresa?null:req.body.fecha_nacimiento;
+  if(!empresa){const parsed=typeof nacimiento==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(nacimiento)?new Date(nacimiento+'T12:00:00Z'):null;
+   const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Argentina/Buenos_Aires'});
+   if(!parsed||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==nacimiento||nacimiento<'1900-01-01'||nacimiento>today)return res.status(400).json({error:'Ingresá una fecha de nacimiento válida.'});
+  }
   if(empresa){
     if(req.body.empresa.profesionales_matriculados!==true)return res.status(400).json({error:'Confirmá que todos tus profesionales cuentan con matrícula en los rubros exigidos.'});
     empresa.profesionales_matriculados=true;
@@ -723,7 +728,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
   const estado = tipo === 'cliente' ? 'aprobado' : 'pendiente';
   const uid=crypto.randomUUID(), uploads=[];
   let writeStarted=false;
-  const user={id:uid,...(codigoReferido?{codigo_referido:codigoReferido}:{}),empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad:especialidadFinal,especialidades_detalle:detalle,dni,experiencia,matricula:empresa?null:(detalle?detalle[0].matricula:matricula),matricula_organismo:empresa?null:(detalle?detalle[0].organismo:matricula_organismo),mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
+  const user={id:uid,fecha_nacimiento:nacimiento,...(codigoReferido?{codigo_referido:codigoReferido}:{}),empresa,nombre:nombre.trim(),email,telefono,tipo,especialidad:especialidadFinal,especialidades_detalle:detalle,dni,experiencia,matricula:empresa?null:(detalle?detalle[0].matricula:matricula),matricula_organismo:empresa?null:(detalle?detalle[0].organismo:matricula_organismo),mensaje_solicitud,password_hash,estado,nombre_usuario:nombreUsuarioNormalizado};
   try {
     if(tipo==='socio') {
       for(const [field,file] of [['dni_foto_path',dni_foto],['foto_perfil_path',foto_perfil],...(documentoFiscal?[['documento_fiscal_path',documentoFiscal]]:[])]) {
