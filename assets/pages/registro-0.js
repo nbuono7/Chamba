@@ -65,6 +65,7 @@ function selectTipo(tipo) {
   esEmpresa=tipo==='empresa';
   tipoSeleccionado = esEmpresa?'socio':tipo;
   tipo=tipoSeleccionado;
+  document.getElementById('referral-registration').hidden=tipo!=='socio';
   document.getElementById('empresa-fields').hidden=!esEmpresa;
   document.querySelector('label[for="f-nombre"]').textContent=esEmpresa?'Nombre comercial *':'Nombre completo *';
   document.querySelector('label[for="f-direccion"]').textContent=esEmpresa?'Domicilio operativo *':'Dirección donde vivís *';
@@ -190,6 +191,7 @@ async function registrar() {
   if (password !== password2) return showError('Las contraseñas no coinciden.');
 
   const body = { nombre, email, nombre_usuario, telefono, tipo: tipoSeleccionado, password, direccion_residencia };
+  if(tipoSeleccionado==='socio'&&document.getElementById('f-referido').value.trim())body.codigo_referido=document.getElementById('f-referido').value.trim().toUpperCase();
 
   if(esEmpresa){
     body.empresa={razon_social:document.getElementById('f-razon-social').value.trim(),cuit:document.getElementById('f-cuit').value.trim(),domicilio_fiscal:document.getElementById('f-domicilio-fiscal').value.trim(),representante:document.getElementById('f-representante').value.trim(),cargo:document.getElementById('f-cargo').value.trim(),autorizado:document.getElementById('f-empresa-autorizado').checked};
@@ -396,3 +398,5 @@ if(new URLSearchParams(window.location.search).get('tipo')==='empresa')selectTip
 document.querySelector('#empresa-servicios .address-search').addEventListener('click',()=>onBuscarDireccion(document.getElementById('empresa-f-direccion-trabajo'),'empresa-f-direccion-trabajo-sugerencias'));
 
 document.getElementById('agregar-especialidad').addEventListener('click',agregarEspecialidad);
+
+(()=>{const field=document.getElementById('f-referido');const code=new URLSearchParams(location.search).get('ref')||'';if(/^RF[A-F0-9]{16}$/i.test(code))field.value=code.toUpperCase();})();
