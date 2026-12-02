@@ -25,4 +25,14 @@ Implementados en `/promociones` para administración, `/beneficios` en web y Per
 - Si pasan siete días sin código se devuelve solo el importe pagado, sin monetizar el descuento, y se revierte el uso; volver a canjear sigue exigiendo campaña activa y vigente. Un reclamo liquidado consume el uso y reparte sobre el pago y comisión efectivos.
 - KPIs: destinatarios, personas con uso reservado/utilizado, conversión a liquidación, bonificación liquidada, comisión efectiva y neto estimado tras la reserva. No equivalen a rentabilidad incremental causal. Si dos beneficios participan en el mismo trabajo, el ingreso aparece en ambas campañas y no se deben sumar como ingreso global.
 
-Pendiente: referido con enlace/atribución y acreditación automática de crédito fijo tras aprobación y primer trabajo con fondos liberados; campañas por email con remitente apto; captura de fecha de nacimiento; portal privado de documentación y exportación. Ninguno de esos pendientes debe presentarse como activo.
+Pendiente: referido con enlace/atribución y acreditación automática de crédito fijo tras aprobación y primer trabajo con fondos liberados; campañas por email con remitente apto; captura de fecha de nacimiento; ampliaciones del registro privado (adjuntos de reclamos y filtros adicionales). Ninguno de esos pendientes debe presentarse como activo.
+
+## Registros privados — 2/12/2026
+
+Implementado `/registros-privados`: acceso del titular por ID de cuenta y rol administrativo vigente, con la verificación de sesión/MFA existente. Otros administradores reciben 403. Personas y documentos, trabajos y reclamos se consultan por separado, con fichas, páginas de 50 registros y fechas de creación en hora argentina. Exportación CSV UTF-8 con separador punto y coma para Excel, hasta 10.000 registros por descarga; por encima exige acotar fechas, sin truncar silenciosamente. Los textos se protegen contra fórmulas de hojas de cálculo.
+
+Documentos de identidad, foto y constancia ARCA se abren a pedido mediante enlaces de 10 minutos. Las matrículas registradas aparecen en la ficha. No se incluyen archivos ni enlaces firmados en CSV. Consultas, exportaciones y apertura de documentos registran auditoría sin copiar los datos personales a ella. No hay cambios de saldos ni de cuentas.
+
+Los trabajos distinguen pago efectivo en custodia, comisión acordada, comisión neta registrada en el libro, descuentos y reserva estimada. Se calcula el tiempo desde pago a código cuando ambas fechas existen. Los históricos sin custodia tienen campos vacíos; no se inventan pagos, tiempos ni cargos de Mercado Pago. En reclamos el importe de la custodia se identifica como tal: no representa un monto reclamado ingresado por el usuario, porque ese campo no existe actualmente.
+
+Los listados/exportaciones reflejan datos operativos al consultar; no son una copia de seguridad ni una instantánea contable transaccional. Los documentos originales conservan los accesos de aprobación administrativos existentes; este nuevo portal es exclusivo del titular.

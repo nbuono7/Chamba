@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/registros-privados",
+      "destination": "/registros-privados.html"
+    },
+    {
       "source": "/promociones",
       "destination": "/promociones.html"
     },

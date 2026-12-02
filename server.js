@@ -433,6 +433,8 @@ app.patch('/api/verificaciones-identidad/:id', auth, soloAdmin, async (req, res)
 app.get('/', (req, res) => res.json({ status: 'Chamba API ✅' }));
 app.get('/health',async(req,res)=>{await sb('especialidades?select=id&limit=1');res.json({ok:true});});
 // Campaign identity, audience, lifecycle and redemption remain authoritative in PostgreSQL.
+require('./lib/private-records.cjs').mount(app,{auth,sb,sbAll,sign:firmarUrl,limited});
+
 app.get('/api/admin/promociones',auth,soloAdmin,async(req,res)=>res.json(await sb('rpc/chamba_campaign_list','POST',{p_actor:req.usuario.id})));
 app.get('/api/admin/promociones/personas',auth,soloAdmin,async(req,res)=>res.json(await sbAll('usuarios?tipo=in.(cliente,socio)&select=id,nombre,email,tipo,empresa&order=nombre,id')));
 app.post('/api/admin/promociones',limited(20,15*60000),auth,soloAdmin,async(req,res)=>{
