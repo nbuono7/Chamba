@@ -1288,6 +1288,16 @@ app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
   }
   catch (e) { console.error('❌ Error en GET /mensajes:', e.message, e.supabase?.code || ''); res.status(500).json({ error: 'No se pudieron cargar los mensajes.' }); }
 });
+// Acknowledge only the exact messages loaded by this participant, never later arrivals.
+app.post('/api/mensajes/:id/leidos', auth, async(req,res)=>{
+ const ids=req.body.ids;
+ if(!Array.isArray(ids)||!ids.length||ids.length>50||!ids.every(uuid))return res.status(400).json({error:'Mensajes inválidos.'});
+ const [job]=await sb(`pedidos?id=eq.${req.params.id}&select=usuario_id,profesional_id,revision,chat_habilitado,estado,codigo_usado`);
+ if(!job||![job.usuario_id,job.profesional_id].includes(req.usuario.id)||(!job.chat_habilitado&&!(job.profesional_id&&job.revision>0&&(job.codigo_usado||['completado','cancelado'].includes(job.estado)))))return res.status(403).json({error:'No sos parte de esta conversación.'});
+ const rows=await sb(`mensajes?pedido_id=eq.${req.params.id}&revision=eq.${job.revision}&id=in.(${[...new Set(ids)].join(',')})&autor_id=neq.${req.usuario.id}&select=id`);
+ if(rows.length)await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&pedido_id=eq.${req.params.id}&leida_at=is.null&clave=in.(${rows.map(m=>'mensaje:'+m.id).join(',')})`,'PATCH',{leida_at:new Date().toISOString()});
+ res.json({ok:true});
+});
 app.post('/api/mensajes', auth, async (req, res) => {
   try {
     if(!uuid(req.body.pedido_id)||!uuid(req.body.client_message_id))return res.status(400).json({error:'Identificador de mensaje inválido.'});
@@ -1564,7 +1574,16 @@ app.post('/api/internal/push',async(req,res)=>{
  if(!process.env.CRON_SECRET||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(401).json({error:'No autorizado.'});
  res.json(await require('./pushService').dispatchPush({db:sb,fetch,accessToken:process.env.EXPO_ACCESS_TOKEN}));
 });
-app.get('/api/notificaciones',auth,async(req,res)=>res.json(await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,created_at,leida_at&order=created_at.desc&limit=100`)));
+app.get('/api/notificaciones',auth,async(req,res)=>{
+ const rows=await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at&order=created_at.desc&limit=100`);
+ res.json(rows.map(({clave,...n})=>({...n,destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null})));
+});
+app.get('/api/notificaciones/:id',auth,async(req,res)=>{
+ const [n]=await sb(`notificaciones?id=eq.${req.params.id}&usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at`);
+ if(!n)return res.status(404).json({error:'Notificación no disponible.'});
+ const {clave,...notice}=n;
+ res.json({...notice,destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null});
+});
 app.post('/api/notificaciones/:id/leida',auth,async(req,res)=>{await sb(`notificaciones?id=eq.${req.params.id}&usuario_id=eq.${req.usuario.id}`,'PATCH',{leida_at:new Date().toISOString()});res.json({ok:true});});
 // pg_cron invokes this worker through pg_net. Durable queue survives Render cold starts.
 app.post('/api/internal/notificaciones',async(req,res)=>{

@@ -9,3 +9,19 @@ test('private registry renders untrusted data as text and uses scoped document l
  w.Chamba={api:async(base,path)=>{calls.push(path);return path.includes('/documentos')?{documentos:[]}:{rows:[{id:'11111111-1111-4111-8111-111111111111',nombre:'<img src=x onerror=alert(1)>',email:'private@example.invalid'}],more:false};}};
  w.eval(fs.readFileSync('assets/pages/registros-privados.js','utf8'));await new Promise(r=>setTimeout(r,10));assert.equal(w.document.querySelectorAll('#records img').length,0);assert.match(w.document.querySelector('#records').textContent,/<img/);w.document.querySelector('#records button').click();assert.match(w.document.querySelector('dl').textContent,/private@example.invalid/);w.document.querySelector('#documents button').click();await new Promise(r=>setTimeout(r,10));assert.match(calls.at(-1),/^\/api\/privado\/personas\/.*\/documentos$/);w.document.getElementById('close-detail').click();assert.equal(w.document.querySelector('dl').textContent,'');dom.window.close();
 });
+test('Excel export has typed amounts, safe text, frozen headers and separate related sheets',async()=>{
+ const {xlsx}=require('../lib/private-records.cjs'),Excel=require('exceljs');
+ const data=await xlsx('trabajos',['id','descripcion','pagado_centavos'],[{id:'00001',descripcion:'=HYPERLINK("https://evil.invalid")',pagado_centavos:123456}]);
+ const book=new Excel.Workbook();await book.xlsx.load(data);const sheet=book.getWorksheet('Trabajos');
+ assert.equal(sheet.getCell('A2').value,'00001');assert.equal(sheet.getCell('B2').type,Excel.ValueType.String);assert.equal(sheet.getCell('B2').formula,undefined);assert.equal(sheet.getCell('C2').value,1234.56);assert.equal(sheet.getCell('C1').value,'pagado (ARS)');assert.equal(sheet.views[0].ySplit,1);assert.ok(sheet.autoFilter);
+ const people=new Excel.Workbook();await people.xlsx.load(await xlsx('personas',['id','dni','ubicaciones','empresa','especialidades_detalle'],[{id:'p1',dni:'00123456',ubicaciones:[{direccion:'Calle de prueba',tipo:'residencia'}],empresa:{cuit:'00123456789',razon_social:'Empresa',documento_path:'secret'},especialidades_detalle:[{especialidad:'Gas',matricula:'00042'}]}]));
+ assert.equal(people.getWorksheet('Personas').getCell('B2').value,'00123456');assert.equal(people.getWorksheet('Ubicaciones').getCell('C2').value,'Calle de prueba');assert.equal(people.getWorksheet('Especialidades').getCell('C2').value,'00042');assert.equal(people.getWorksheet('Empresas').getCell('C2').value,'00123456789');assert.ok(!JSON.stringify(people.model).includes('secret'));
+});
+test('notification job links open the correct provider or client section',()=>{
+ for(const [section,expected] of [['sub-trab-ofertas','trab:ofertas'],['sub-serv-proceso','serv:proceso'],['sub-negociacion','trab:negociacion']]){
+ const id='11111111-1111-4111-8111-111111111111';
+ const dom=new JSDOM(`<div class="subpage" id="${section}"><article class="trabajo-card" data-pedido="${id}"></article></div>`,{url:'https://chamba-vert.vercel.app/panel-socio?pedido='+id,runScripts:'outside-only'}),w=dom.window;
+ let selected;w.irATrabajos=x=>selected='trab:'+x;w.irAServicio=x=>selected='serv:'+x;w.Element.prototype.scrollIntoView=function(){};w.Chamba={notice:()=>assert.fail('Job should be found')};
+ w.eval(fs.readFileSync('assets/shared/social-ui.js','utf8'));w.ChambaFocusNotice();assert.equal(selected,expected);assert.equal(w.location.search,'');w.close();
+ }
+});

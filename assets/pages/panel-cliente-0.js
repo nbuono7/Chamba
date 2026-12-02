@@ -64,6 +64,7 @@ window.onload = async () => {
   cargarUbicaciones();
   cargarEspecialidades();
   await cargarTodo();
+  window.ChambaFocusNotice?.();
   setInterval(()=>{if(!document.hidden)cargarTodo();}, 30000);
   if (window.location.hash === '#mi-perfil') {
     goTo('mi-perfil', document.querySelector('[data-profile-nav]'));
@@ -505,7 +506,7 @@ function badgeSubtab(id, count, subId) {
 
 function renderCardEsperando(p) {
   const cancelado = p.estado === 'cancelado';
-  return `<div class="trabajo-card" style="position:relative">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card" style="position:relative">
     ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarPedido(`${p.id}`)})}>Eliminar</button></div>` : ''}
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-gray">Esperando ofertas</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
@@ -522,7 +523,7 @@ function renderCardEsperando(p) {
 function renderCardNegociacion(p) {
   const ofertas = (todasOfertas[p.id] || []).filter(o => o.estado !== 'rechazada');
   const sorted = [...ofertas].sort((a,b) => (b.rep_promedio||0) - (a.rep_promedio||0) || a.precio_ofertado - b.precio_ofertado);
-  return `<div class="trabajo-card con-ofertas">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card con-ofertas">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">${Chamba.escape(ofertas.length)} oferta${Chamba.escape(ofertas.length!==1?'s':'')}</span></div>
     ${p.socio_preferido_id ? '<div style="font-size:12px;color:var(--teal-dark);font-weight:500;margin-bottom:4px">⭐ Trabajo dirigido a tu favorito</div>' : ''}
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
@@ -561,7 +562,7 @@ function renderCardNegociacion(p) {
 }
 
 function renderCardProceso(p) {
-  return `<div class="trabajo-card en-proceso">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card en-proceso">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
@@ -592,7 +593,7 @@ function renderCardProceso(p) {
 }
 
 function renderCardCompletado(p) {
-  return `<div class="trabajo-card">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>

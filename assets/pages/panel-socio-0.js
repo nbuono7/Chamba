@@ -60,6 +60,7 @@ window.onload = async () => {
     document.getElementById('inicio-sub').textContent = 'Panel de socio · ' + (usuario.especialidad||'');
     document.getElementById('mi-especialidad').textContent = usuario.especialidad || 'tu especialidad';
     await cargarTodo();
+  window.ChambaFocusNotice?.();
     setInterval(()=>{if(!document.hidden)cargarTodo();}, 30000);
   }
   renderPerfil();
@@ -199,7 +200,7 @@ function setBadge(id, count, pageId) {
 function renderDisponibles() {
   document.getElementById('lista-disponibles').innerHTML = Chamba.html(trabajosDisponibles.length
     ? trabajosDisponibles.map(t => `
-        <div class="trabajo-card nuevo ${t.es_favorito ? 'favorito' : ''}">
+        <div data-pedido="${Chamba.escape(t.id)}" class="trabajo-card nuevo ${t.es_favorito ? 'favorito' : ''}">
           <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)} ${t.es_favorito ? '<span class="badge" style="background:var(--teal-light);color:var(--teal-dark);margin-left:6px">⭐ Te eligieron como favorito</span>' : ''} ${t.urgencia === 'Alta' ? '<span class="badge" style="background:var(--red-light);color:var(--red);margin-left:6px">Urgencia alta</span>' : ''}</div><div style="font-size:12px;color:var(--text-soft)">${Chamba.escape(fmtDate(t.created_at))}</div></div>
           ${t.es_favorito ? `<div class="favorito-label">Este cliente te eligió como favorito.${t.dirigido_favorito ? ' Este pedido está dirigido únicamente a vos.' : ''}</div>` : ''}
           ${t.zona || t.distancia_km != null ? `<div style="font-size:12px;color:var(--teal-dark);font-weight:500;margin-bottom:4px">📍 ${Chamba.escape(t.zona||'Zona sin especificar')}${Chamba.escape(t.distancia_km != null ? ` · a ${t.distancia_km} km de tu zona de trabajo` : '')}</div>` : ''}
@@ -228,7 +229,7 @@ function renderMisOfertas() {
     const cancelado = o.estado === 'rechazada' || pedido?.estado === 'cancelado';
     const clienteContraoferto = o.ultima_oferta_de === 'cliente' && o.estado === 'negociando';
     const esperandoCliente = o.ultima_oferta_de === 'socio' && o.estado === 'negociando';
-    return `<div class="trabajo-card ${pedido?.es_favorito ? 'favorito' : ''}" style="position:relative">
+    return `<div data-pedido="${Chamba.escape(o.pedido_id)}" class="trabajo-card ${pedido?.es_favorito ? 'favorito' : ''}" style="position:relative">
       ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarOferta(`${o.id}`)})}>Eliminar</button></div>` : ''}
       <div class="trabajo-header">
         <div class="trabajo-servicio">${Chamba.escape(pedido ? pedido.servicio : 'Trabajo')}</div>
@@ -258,7 +259,7 @@ function renderMisOfertas() {
 }
 
 function renderCardProceso(t) {
-  return `<div class="trabajo-card asignado ${t.es_favorito ? 'favorito' : ''}">
+  return `<div data-pedido="${Chamba.escape(t.id)}" class="trabajo-card asignado ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
@@ -294,7 +295,7 @@ function renderCardProceso(t) {
 }
 
 function renderCardCompletado(t) {
-  return `<div class="trabajo-card ${t.es_favorito ? 'favorito' : ''}">
+  return `<div data-pedido="${Chamba.escape(t.id)}" class="trabajo-card ${t.es_favorito ? 'favorito' : ''}">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(t.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
@@ -454,7 +455,7 @@ function renderCliTodo() {
 
 function renderCardCliEsperando(p) {
   const cancelado = p.estado === 'cancelado';
-  return `<div class="trabajo-card" style="position:relative">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card" style="position:relative">
     ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarPedidoCliente(`${p.id}`)})}>Eliminar</button></div>` : ''}
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-gray">Esperando ofertas</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
@@ -471,7 +472,7 @@ function renderCardCliEsperando(p) {
 function renderCardCliNegociacion(p) {
   const ofertas = (todasOfertasCliente[p.id] || []).filter(o => o.estado !== 'rechazada');
   const sorted = [...ofertas].sort((a,b) => (b.rep_promedio||0) - (a.rep_promedio||0) || a.precio_ofertado - b.precio_ofertado);
-  return `<div class="trabajo-card con-ofertas">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card con-ofertas">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">${Chamba.escape(ofertas.length)} oferta${Chamba.escape(ofertas.length!==1?'s':'')}</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
@@ -508,7 +509,7 @@ function renderCardCliNegociacion(p) {
 }
 
 function renderCardCliProceso(p) {
-  return `<div class="trabajo-card en-proceso">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card en-proceso">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-amber">⚙️ En proceso</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>
@@ -539,7 +540,7 @@ function renderCardCliProceso(p) {
 }
 
 function renderCardCliCompletado(p) {
-  return `<div class="trabajo-card">
+  return `<div data-pedido="${Chamba.escape(p.id)}" class="trabajo-card">
     <div class="trabajo-header"><div class="trabajo-servicio">${Chamba.escape(p.servicio)}</div><span class="badge badge-green">✅ Completado</span></div>
     <div class="trabajo-desc">${Chamba.escape(p.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(p.id)}">Ver fotos</button>

@@ -44,3 +44,8 @@ Las reglas confirmadas y el estado de implementación están en `docs/promocione
 Estos avisos usan campana y cola push, sin email. Las notificaciones antiguas no se reescriben ni se vuelve a anunciar un pedido anterior durante el despliegue. Un trabajo nuevo cancelado, contratado o que ya no sea visible para el profesional se descarta antes de enviar su push; los avisos ya leídos también se descartan antes del envío. Los recibos de envíos ya aceptados se siguen conciliando. El historial de la campana permanece.
 
 El envío push toma exclusivamente las columnas privadas de texto seguro, generadas por plantillas del servidor, y mantiene texto genérico para el resto de los eventos. La campana funciona en Expo Go; la recepción externa en iPhone sigue pendiente de firma e instalación.
+
+## Apertura y lectura — 2/12/2026
+La campana y los push abren el pedido, conversación o reclamo relacionado. La app resuelve el ID de aviso mediante una consulta autenticada, sin confiar en destinos incluidos en el payload. Los enlaces web seleccionan la sección correspondiente del panel; si el pedido dejó de estar disponible se informa al usuario. Los reclamos abren su legajo, no el formulario de alta.
+
+Al mostrar mensajes se confirman sus IDs (máximo 50 por lote). El servidor verifica participantes, revisión vigente y autor, y marca únicamente las notificaciones propias de esos mensajes. No se marcan mensajes nuevos que no se hayan cargado. En web, los chats de pestañas ocultas no se confirman. Los chats terminados conservan sólo lectura. La entrega y apertura de push nativos aún requiere prueba con una compilación instalada y credenciales.
