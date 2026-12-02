@@ -8,3 +8,5 @@ Los archivos tienen encabezados congelados, filtros, anchos de columna y valores
 Personas incluye hojas separadas para ubicaciones, especialidades y empresas, vinculadas por ID. Trabajos incluye pagos, comisiones, beneficios y horas hasta el código. Reclamos incluye partes, descripción, descargo, resolución y repartos. Cada archivo incluye una hoja de aclaraciones. Los pagos siguen simulados; la reserva estimada del procesador no es un gasto real.
 
 No se exportan contraseñas, tokens ni enlaces firmados a documentos. Los documentos disponibles se abren desde la ficha con enlaces temporales. La exportación no incorpora las imágenes como archivos adjuntos.
+
+Fechas en Excel: celdas de fecha nativas con formato dd/mm/aaaa; los eventos incluyen HH:mm de Argentina (America/Argentina/Buenos_Aires). Las fechas de nacimiento no se desplazan por zona horaria. La ficha privada también muestra los eventos en hora argentina.
