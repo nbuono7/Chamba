@@ -2,7 +2,7 @@
 (()=>{
  const base='https://chamba-backend-vurx.onrender.com',$=id=>document.getElementById(id),api=p=>Chamba.api(base,p);let kind='personas',page=1,rows=[],busy=false,lastMore=false,detailVersion=0;
  const labels={created_at:'Fecha de creación',nombre_usuario:'Usuario',dni:'DNI',email:'Correo',telefono:'Teléfono',especialidades_detalle:'Especialidades y matrículas',empresa:'Datos de empresa',ubicaciones:'Ubicaciones',horas_hasta_codigo:'Horas desde el pago hasta el código',cliente_bruto:'Reparto bruto al cliente (centavos)',socio_bruto:'Reparto bruto al socio (centavos)',comision_cliente:'Comisión al cliente (centavos)',comision_socio:'Comisión al socio (centavos)'};
- const label=k=>labels[k]||k.replaceAll('_',' '),value=(v,k)=>v==null?'Sin dato':k==='fecha_nacimiento'?String(v).slice(0,10).split('-').reverse().join('/'):k.endsWith('_at')?new Intl.DateTimeFormat('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(v)):typeof v==='object'?JSON.stringify(v,null,2):String(v);
+ const label=k=>labels[k]||k.replaceAll('_',' '),value=(v,k)=>v==null?'Sin dato':k==='fecha_nacimiento'?Chamba.formatDate(v):k.endsWith('_at')?Chamba.formatDate(v,'datetime'):typeof v==='object'?JSON.stringify(v,null,2):String(v);
  function path(){const q=new URLSearchParams(new FormData($('filters')));q.set('pagina',page);return '/api/privado/'+kind+'?'+q;}
  function lock(on){busy=on;document.querySelectorAll('nav button,form button,.pagination button').forEach(b=>b.disabled=on);}
  function fail(e){$('error').textContent=e.message;}
