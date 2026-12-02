@@ -1,3 +1,4 @@
+import { formatDate } from "../dates";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, View } from "react-native";
@@ -109,7 +110,7 @@ export function Notifications({ inbox = false }: { inbox?: boolean }) {
                 <Copy size={18}>{n.titulo}</Copy>
                 <Copy>{n.mensaje}</Copy>
                 <Copy muted size={12}>
-                  {new Date(n.created_at).toLocaleString("es-AR")}
+                  {formatDate(n.created_at, 'datetime')}
                 </Copy>
               </Pressable>
             ))}

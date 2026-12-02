@@ -12,7 +12,7 @@ window.onload = async () => {
   if (usuario.tipo !== 'admin') return window.location.href = '/login';
   document.getElementById('sidebar-user').textContent = usuario.nombre;
   document.getElementById('user-avatar').textContent = iniciales(usuario.nombre);
-  document.getElementById('dash-date').textContent = new Date().toLocaleDateString('es-AR', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('dash-date').textContent = Chamba.formatDate(new Date());
   cargarTodo();
 };
 function doLogout() { return Chamba.logout(); }
@@ -84,7 +84,7 @@ function badge(e) {
   const [cls, label] = (map[e] || 'badge-gray|' + e).split('|');
   return `<span class="badge ${Chamba.escape(cls)}">${Chamba.escape(label)}</span>`;
 }
-function fmtDate(d) { return d ? new Date(d).toLocaleDateString('es-AR') : '—'; }
+function fmtDate(d) { return d ? Chamba.formatDate(d) : '—'; }
 
 function renderDashboard() {
   const clientes = usuarios.filter(u => u.tipo === 'cliente');
@@ -264,14 +264,14 @@ function renderPagos() {
 
   // Gráfico: comisión ganada por día, últimos 14 días
   const dias = [];
-  for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); dias.push(d.toISOString().slice(0,10)); }
+  for (let i = 13; i >= 0; i--) { dias.push(Chamba.dateKey(Date.now() - i*86400000)); }
   const porDia = {}; dias.forEach(d => porDia[d] = 0);
-  completados.forEach(p => { const dia = (p.created_at||'').slice(0,10); if (porDia[dia] !== undefined) porDia[dia] += (p.comision||0); });
+  completados.forEach(p => { const dia = Chamba.dateKey(p.created_at); if (porDia[dia] !== undefined) porDia[dia] += (p.comision||0); });
   const max = Math.max(...Object.values(porDia), 1);
   document.getElementById('grafico-ingresos').innerHTML = Chamba.html(dias.map(d => {
     const val = porDia[d];
     const alto = Math.max(Math.round((val / max) * 100), val > 0 ? 4 : 0);
-    const label = new Date(d + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    const label = Chamba.formatDate(d);
     return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;height:100%;justify-content:flex-end">
       <div style="width:100%;max-width:28px;background:var(--teal);border-radius:4px 4px 0 0;height:${Chamba.escape(alto)}%" title="$${Chamba.escape(Math.round(val).toLocaleString('es-AR'))}"></div>
       <div style="font-size:10px;color:var(--text-soft);white-space:nowrap">${Chamba.escape(label)}</div>

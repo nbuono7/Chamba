@@ -1,3 +1,4 @@
+import { formatDate } from "../dates";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -333,10 +334,7 @@ export function Chat({ job, close }: { job: Job; close: () => void }) {
               >
                 <Copy>{m.contenido}</Copy>
                 <Copy muted size={11}>
-                  {new Date(m.created_at).toLocaleTimeString("es-AR", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                  {formatDate(m.created_at, 'time')}
                 </Copy>
               </View>
             ))}

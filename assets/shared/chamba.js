@@ -1,6 +1,21 @@
 /* Shared UI safety, transport and interaction helpers. No account data is sent to third parties. */
 'use strict';
 window.Chamba=(()=>{
+function argentinaParts(value) {
+ if (value == null || value === '') return null;
+ const plain = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+ const date = new Date(plain ? value + 'T12:00:00Z' : value);
+ if (!Number.isFinite(date.getTime())) return null;
+ return Object.fromEntries(new Intl.DateTimeFormat('en-GB', {timeZone:'America/Argentina/Buenos_Aires', year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(p=>[p.type,p.value]));
+}
+function formatDate(value, mode = 'date') {
+ const p=argentinaParts(value);if(!p)return '—';
+ const day=p.day+'/'+p.month+'/'+p.year, time=p.hour+':'+p.minute;
+ return mode==='time'?time:mode==='datetime'?day+' '+time:day;
+}
+function dateKey(value) {const p=argentinaParts(value);return p?p.year+'-'+p.month+'-'+p.day:'';}
+function dateInput(value) {const p=argentinaParts(value);return p?dateKey(value)+'T'+p.hour+':'+p.minute:'';}
+function argentinaInput(value) {return new Date(value+':00-03:00').toISOString();}
  const callbacks=new Map(),messages=new Map();let serial=0,prunePending=false;
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const html=value=>DOMPurify.sanitize(String(value??''),{USE_PROFILES:{html:true},FORBID_TAGS:['style','form','iframe','object','embed','svg','math'],FORBID_ATTR:['srcdoc'],ALLOW_DATA_ATTR:true});
@@ -152,5 +167,5 @@ window.Chamba=(()=>{
   if(e.key==='Escape'){modal.classList.remove('open');return;}
   if(e.key==='Tab'){const focusable=[...modal.querySelectorAll('button,a,input,textarea,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}
  });
- return {feeLabel:()=>`${config.comision_pct}%, mínimo $${Number(config.piso_comision).toLocaleString("es-AR")}`,escape,html,tableRows,logout,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
+ return {formatDate,dateKey,dateInput,argentinaInput,feeLabel:()=>`${config.comision_pct}%, mínimo $${Number(config.piso_comision).toLocaleString("es-AR")}`,escape,html,tableRows,logout,bind,run,notice,api,quote,response,saveDraftPhotos,draftPhotos,showDraftPhotos,clearDraft,chat,services:value=>String(value||'').split(',').map(x=>x.trim()).filter(Boolean),messageId,messageDone:job=>messages.delete(job)};
 })();

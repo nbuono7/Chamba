@@ -1,3 +1,4 @@
+import { formatDate } from "../dates";
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, View } from 'react-native';
 import { api } from '../api';
@@ -40,14 +41,14 @@ export function ClaimDetail({ id, done }: { id: string; done: () => void }) {
     {!!error && <Copy>{error}</Copy>}
     {data && <>
       <Copy size={20}>{data.tipo === 'dinero' ? 'Reclamo de dinero' : 'Reclamo de conducta'}</Copy>
-      <Copy muted>{data.estado.replaceAll('_', ' ')} · {new Date(data.created_at).toLocaleString('es-AR')}</Copy>
+      <Copy muted>{data.estado.replaceAll('_', ' ')} · {formatDate(data.created_at, 'datetime')}</Copy>
       {data.personas.map(person => <View key={person.id} style={{ gap: 4 }}>
         <Copy>{person.nombre}{person.nombre_usuario ? ` (@${person.nombre_usuario})` : ''}</Copy>
         <Copy muted>{person.id === data.creado_por ? 'Presentó el reclamo' : 'Recibió el reclamo'}</Copy>
       </View>)}
       <Copy size={20}>Descripción</Copy><Copy>{data.descripcion}</Copy>
       <Copy size={20}>Descargo</Copy><Copy>{data.descargo || 'Todavía no se presentó un descargo.'}</Copy>
-      {!!data.descargo_hasta && <Copy muted>Plazo: {new Date(data.descargo_hasta).toLocaleString('es-AR')}</Copy>}
+      {!!data.descargo_hasta && <Copy muted>Plazo: {formatDate(data.descargo_hasta, 'datetime')}</Copy>}
       <Copy size={20}>Imágenes adjuntas</Copy>
       {!data.adjuntos.length && <Copy muted>Sin imágenes adjuntas.</Copy>}
       {data.adjuntos.map(file => file.url ? <Photo key={`${revision}-${file.id}`} url={file.url} name={file.nombre} open={() => setPhoto(file.url)} /> : <Copy key={file.id}>Imagen no disponible. Volvé a actualizar.</Copy>)}
@@ -56,7 +57,7 @@ export function ClaimDetail({ id, done }: { id: string; done: () => void }) {
       {!data.historial.length && <Copy muted>Sin movimientos registrados.</Copy>}
       {data.historial.map((event, index) => <View key={index} style={{ gap: 4, paddingVertical: 8, borderBottomWidth: 1, borderColor: colors.line }}>
         <Copy>{event.accion.replaceAll('_', ' ')}</Copy>
-        <Copy muted>{new Date(event.created_at).toLocaleString('es-AR')}</Copy>
+        <Copy muted>{formatDate(event.created_at, 'datetime')}</Copy>
         {!!event.datos?.motivo && <Copy>{event.datos.motivo}</Copy>}
       </View>)}
     </>}

@@ -134,7 +134,7 @@ document.addEventListener('click', (e) => {
 async function api(path, method='GET', body=null) { return Chamba.api(BACKEND,path,method,body); }
 
 function fmt(n) { return '$' + Number(n||0).toLocaleString('es-AR'); }
-function fmtDate(d) { return d ? new Date(d).toLocaleDateString('es-AR') : '—'; }
+function fmtDate(d) { return d ? Chamba.formatDate(d) : '—'; }
 
 async function cargarTodo() {
   try {

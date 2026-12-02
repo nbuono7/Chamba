@@ -931,7 +931,7 @@ app.post('/api/usuarios/cambiar-usuario', auth, async (req, res) => {
       const proximoCambio = new Date(actual.nombre_usuario_actualizado_at);
       proximoCambio.setMonth(proximoCambio.getMonth() + 3);
       if (new Date() < proximoCambio) {
-        return res.status(400).json({ error: `Ya cambiaste tu nombre de usuario recientemente. Vas a poder volver a cambiarlo a partir del ${proximoCambio.toLocaleDateString('es-AR')}.` });
+        return res.status(400).json({ error: `Ya cambiaste tu nombre de usuario recientemente. Vas a poder volver a cambiarlo a partir del ${proximoCambio.toLocaleDateString('es-AR',{timeZone:'America/Argentina/Buenos_Aires',day:'2-digit',month:'2-digit',year:'numeric'})}.` });
       }
     }
 

@@ -2,7 +2,7 @@
 window.Custodia=(()=>{
  const base='https://chamba-backend-vurx.onrender.com',esc=v=>Chamba.escape(v);
  const money=c=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(Number(c)/100);
- const date=v=>v?new Date(v).toLocaleString('es-AR'): '—';
+ const date=v=>v?Chamba.formatDate(v, 'datetime'): '—';
  const labels={pendiente_codigo:'Pendiente de código',retenido:'Retenido',en_disputa:'En disputa',disponible:'Disponible',devuelto:'Saldo a favor del Cliente',repartido:'Repartido'};
  function countdown(v){const ms=new Date(v)-Date.now();if(ms<=0)return 'Plazo cumplido; procesando la actualización';const m=Math.ceil(ms/60000);return `${Math.floor(m/1440)}d ${Math.floor(m%1440/60)}h ${m%60}min`;}
  function card(e){const deadline=e.estado==='pendiente_codigo'?e.codigo_hasta:e.estado==='retenido'?e.reclamo_hasta:null;
