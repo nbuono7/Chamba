@@ -107,7 +107,7 @@ window.Chamba=(()=>{
   try{await state.loading;}catch(e){if(e.status===403){state.items=[];state.before=null;state.latest=null;const box=document.getElementById('chat-'+job);if(box){box.textContent='Esta conversación está cerrada.';box.closest('.chat-box')?.querySelectorAll('input,button').forEach(el=>el.disabled=true);}messages.delete(job);}throw e;}finally{state.loading=null;}
  }
  function labelFields(){
-  document.querySelectorAll('label:not([for])').forEach((label,i)=>{let input=label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=label.parentElement?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='label-field-'+i;label.htmlFor=input.id;}});
+  document.querySelectorAll('label:not([for])').forEach((label,i)=>{let input=label.querySelector('input,select,textarea')||label.nextElementSibling;if(!input?.matches('input,select,textarea'))input=label.parentElement?.querySelector('input,select,textarea');if(input){if(!input.id)input.id='label-field-'+i;label.htmlFor=input.id;}});
  }
  function initialize(){
   labelFields();
