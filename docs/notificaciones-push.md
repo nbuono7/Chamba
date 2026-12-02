@@ -29,3 +29,7 @@ Aplicar la migración `20261201115238_mobile_push_delivery.sql`, publicar el bac
 ## Promociones
 
 Las reglas confirmadas y el estado de implementación están en `docs/promociones.md`: comisión total 18%, reserva prevista 5%, descuento máximo habilitado 13% del trabajo y créditos no retirables. No hay campañas activadas ni se emitieron pagos reales.
+
+## Compilación de prueba
+
+`mobile/eas.json` incluye un perfil `preview` de distribución interna: APK para Android y dispositivo físico para iOS (no simulador). `production` queda separado para tiendas. Esto no vincula una cuenta, genera credenciales ni inicia una compilación. Antes de compilar se debe vincular el proyecto Expo real, confirmar sus identificadores, configurar APNs/FCM y registrar el iPhone para la distribución interna. No se necesita Resend para este circuito.
