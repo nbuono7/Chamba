@@ -10,6 +10,7 @@ window.Custodia=(()=>{
  }
  async function confirmPayment(price,offerId){
  const current=await Chamba.api(base,'/api/custodia/config');
+ if(document.querySelector('.custodia-dialog'))return null;
  const c={codigo_dias:current.codigo_dias,retencion_horas:current.retencion_horas,comision_bps:current.comision_bps,minimo_centavos:current.minimo_centavos};
  return new Promise(resolve=>{
   const d=document.createElement('dialog');d.className='custodia-dialog';
