@@ -11,6 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { Conversations } from "./social/Chat";
+import { Benefits } from "./social/Benefits";
 import { PushSettings } from "./social/Push";
 import { Folder } from "./social/Folder";
 import { ProfileInfo } from "./social/ProfileInfo";
@@ -429,6 +430,7 @@ export function Profile() {
         <>
           <Copy muted>{accountLabel(user)}</Copy>
           <ProfileInfo />
+          <Benefits key={user.id} />
           <Copy>
             {user.estado === "pendiente"
               ? "Perfil profesional en revisión"

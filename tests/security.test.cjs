@@ -239,3 +239,13 @@ test('promotion simulator is admin-only and rejects discounts above 13 before da
  for(const porcentaje of [0,14,100,'13',1.5]){const h=harness();assert.equal((await h.request('post','/api/admin/promociones/simular',{...stranger,tipo:'admin'},{total_centavos:10000000,porcentaje})).status,400);assert.equal(h.calls.length,0);}
  const h=harness([{simulacion:true}]);const r=await h.request('post','/api/admin/promociones/simular',{...stranger,tipo:'admin'},{total_centavos:10000000,porcentaje:13,credito_centavos:3000000,permitir_fondos_propios:true});assert.equal(r.status,200);assert.deepEqual(h.calls[0].slice(0,2),['rpc/chamba_promo_preview','POST']);assert.equal(h.calls[0][2].permitir_fondos_propios,undefined);
 });
+
+test('campaign management rejects non-admins and scopes benefit queries to authenticated identity',async()=>{
+ for(const path of ['/api/admin/promociones','/api/admin/promociones/personas']){const h=harness();assert.equal((await h.request('get',path,client)).status,403);assert.equal(h.calls.length,0);}
+ const h=harness([[],[],[]]);const r=await h.request('get','/api/promociones?usuario_id='+partner.id,client);assert.equal(r.status,200);assert.ok(h.calls.every(c=>c[0].includes('usuario_id=eq.'+client.id)));assert.ok(h.calls.every(c=>!c[0].includes('motivo_privado')));
+ const q=harness([{}]);await q.request('post','/api/ofertas/'+job+'/cotizar-pago',client,{codigo:'AA123',p_actor:partner.id,porcentaje:100});assert.equal(q.calls[0][2].p_actor,client.id);assert.equal(q.calls[0][2].porcentaje,undefined);
+});
+test('campaign creation rejects 14% and arbitrary lifecycle actions',async()=>{
+ const admin={...stranger,tipo:'admin'},h=harness();assert.equal((await h.request('post','/api/admin/promociones',admin,{request_id:job,porcentaje:14})).status,400);assert.equal(h.calls.length,0);
+ assert.equal((await h.request('post','/api/admin/promociones/'+job+'/depositar',admin,{})).status,400);assert.equal(h.calls.length,0);
+});

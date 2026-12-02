@@ -14,6 +14,64 @@ test('custody, disputes, ledger and account lifecycle in PostgreSQL',async t=>{
  for(const f of fs.readdirSync(path.join(__dirname,'../supabase/migrations')).sort())await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations',f),'utf8'));
  await db.exec("insert into especialidades(nombre,activa) values('Fletes',true)");const admin=await person('admin');
 
+ const campaign=async(dest,users,pct=13,filters={},minimum=0)=>{const cid=id();const c=await rpc('chamba_campaign_manage',[admin,'crear',cid,{destinatario:dest,porcentaje:pct,minimo_centavos:minimum,mensaje:'Beneficio de prueba',motivo_privado:'Solo administración',usuarios:users,filtros:filters,inicio:new Date(Date.now()-60000).toISOString(),fin:new Date(Date.now()+86400000).toISOString()}]);return c;};
+ const launch=c=>rpc('chamba_campaign_manage',[admin,'lanzar',c.id,{}]);
+ const quote=(j,code='')=>rpc('chamba_promo_quote',[j.cli,j.oid,code]);
+ const payPromo=async(j,c,q)=>{const cfg=await row('select codigo_dias,retencion_horas,comision_bps,minimo_centavos from chamba_config');return rpc('chamba_accept_promo_quote',[j.cli,j.oid,10000,cfg,'1234',c?.codigo||'',q.revision]);};
+ await t.test('campaign discount changes actual payment and commission without reducing provider net',async()=>{
+  const j=await job(),c=await campaign('cliente',[j.cli]);await launch(c);const q=await quote(j,c.codigo);
+  assert.equal(q.pagar_centavos,870000);assert.equal(q.comision_centavos,50000);assert.equal(q.neto_profesional_centavos,820000);
+  await payPromo(j,c,q);await payPromo(j,c,q);
+  assert.equal((await row('select count(*)::int n from promociones_usos where pedido_id=$1',[j.jid])).n,1);
+  assert.equal(Number((await custody(j)).total),870000);assert.equal(Number((await balance(j.soc)).saldo_bloqueado),8200);
+  await finish(j);await db.query("update custodias set reclamo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
+  assert.equal(Number((await balance(j.soc)).saldo_disponible),8200);assert.equal((await row('select estado from promociones_usos where pedido_id=$1',[j.jid])).estado,'utilizado');
+  const stats=(await rpc('chamba_campaign_list',[admin])).find(x=>x.id===c.id);assert.equal(stats.completados,1);assert.equal(stats.comision_efectiva_centavos,50000);assert.equal(stats.neto_estimado_centavos,0);
+  assert.equal(Number((await row("select sum(case when origen=$2 then -centavos when destino=$2 then centavos else 0 end) v from libro_contable where pedido_id=$1",[j.jid,'custodia:'+j.jid])).v),0);
+ });
+ await t.test('no code refunds only the actual paid amount and releases single-use benefit',async()=>{
+  const j=await job(),c=await campaign('cliente',[j.cli]);await launch(c);await payPromo(j,c,await quote(j,c.codigo));
+  await db.query("update custodias set codigo_hasta=clock_timestamp()-interval '1 second' where pedido_id=$1",[j.jid]);await rpc('chamba_tick',[]);
+  assert.equal(Number((await balance(j.cli)).saldo_disponible),8700);assert.equal(Number((await balance(j.soc)).saldo_disponible),0);
+  assert.equal((await row('select estado from promociones_usos where pedido_id=$1',[j.jid])).estado,'revertido');
+  assert.equal(await rpc('chamba_campaign_valid',[j.cli,c.id,'cliente']),true);
+ });
+ await t.test('private audience, account role, minimum, dates and pauses are checked at payment',async()=>{
+  const j=await job(),other=await person(),c=await campaign('cliente',[j.cli],10,{},1000001);await launch(c);
+  await assert.rejects(quote(j,c.codigo),/importe/);assert.equal(await rpc('chamba_campaign_valid',[other,c.id,'cliente']),false);
+  await assert.rejects(rpc('chamba_campaign_activate',[j.soc,c.codigo]),/profesional/);
+  const c2=await campaign('cliente',[j.cli],10);await launch(c2);const q=await quote(j,c2.codigo);
+  await rpc('chamba_campaign_manage',[admin,'pausar',c2.id,{}]);await assert.rejects(payPromo(j,c2,q));assert.equal(await custody(j),undefined);
+  await rpc('chamba_campaign_manage',[admin,'reactivar',c2.id,{}]);await payPromo(j,c2,await quote(j,c2.codigo));
+  assert.equal(await rpc('chamba_campaign_valid',[j.cli,c2.id,'cliente']),false);
+  await rpc('chamba_campaign_manage',[admin,'baja',c2.id,{}]);await assert.rejects(rpc('chamba_campaign_manage',[admin,'reactivar',c2.id,{}]));
+  const unknownAge=await campaign('cliente',[other],10,{edad_min:17,edad_max:22});assert.equal((await rpc('chamba_campaign_manage',[admin,'audiencia',unknownAge.id,{}])).cantidad,0);await assert.rejects(launch(unknownAge),/destinatarios/);
+  const future=await campaign('cliente',[other]);await db.query("update promociones set inicio=clock_timestamp()+interval '1 hour' where id=$1",[future.id]);await launch(future);assert.equal(await rpc('chamba_campaign_valid',[other,future.id,'cliente']),false);
+ });
+ await t.test('professional benefits use remaining margin; cannot masquerade as customer codes',async()=>{
+  const j=await job(),clientCode=await campaign('cliente',[j.cli],8),partnerCode=await campaign('socio',[j.soc],5);await launch(clientCode);await launch(partnerCode);
+  await rpc('chamba_campaign_activate',[j.soc,partnerCode.codigo]);await assert.rejects(quote(j,partnerCode.codigo));
+  const q=await quote(j,clientCode.codigo);assert.equal(q.descuento_centavos,80000);assert.equal(q.beneficio_profesional_centavos,50000);assert.equal(q.comision_centavos,50000);assert.equal(q.neto_profesional_centavos,870000);
+  await payPromo(j,clientCode,q);assert.equal(Number((await row("select monto from movimientos_simulados where pedido_id=$1 and tipo='bloqueo'",[j.jid])).monto),8700);assert.equal((await row('select count(*)::int n from promociones_usos where pedido_id=$1',[j.jid])).n,2);
+  const k=await job(),cc=await campaign('cliente',[k.cli],13),pc=await campaign('socio',[k.soc],5);await launch(cc);await launch(pc);await rpc('chamba_campaign_activate',[k.soc,pc.codigo]);const q2=await quote(k,cc.codigo);assert.equal(q2.beneficio_profesional_centavos,0);await payPromo(k,cc,q2);assert.equal(await rpc('chamba_campaign_valid',[k.soc,pc.id,'profesional']),true);
+ });
+ await t.test('changed quotes and second jobs cannot double-spend a code',async()=>{
+ const j=await job(),c=await campaign('cliente',[j.cli],10);await launch(c);const q=await quote(j,c.codigo);
+ await assert.rejects(payPromo(j,c,{...q,revision:'wrong'}),/beneficio/);assert.equal(await custody(j),undefined);
+ await payPromo(j,c,q);const next=id();await db.query("insert into pedidos(id,usuario_id,servicio,descripcion,estado,lat,lng) values($1,$2,'Fletes','Second','nuevo',-34.6,-58.4)",[next,j.cli]);const o=await rpc('chamba_job_action',[j.soc,'offer',next,{precio:10000}]);
+ await assert.rejects(quote({...j,jid:next,oid:o.id},c.codigo),/Código/);assert.equal(await row('select * from custodias where pedido_id=$1',[next]),undefined);
+ });
+ await t.test('dispute settlement uses discounted paid total and balanced effective commission',async()=>{
+ const j=await job(),c=await campaign('cliente',[j.cli],13);await launch(c);await payPromo(j,c,await quote(j,c.codigo));await finish(j);const r=await claim(j);await rpc('chamba_claim',[admin,'take',r.id,{}]);
+ const result=await rpc('chamba_claim',[admin,'resolve',r.id,{cliente_centavos:435000,motivo:'Reparto de prueba'}]);assert.equal(Number(result.comision_cliente)+Number(result.comision_socio),50000);
+ assert.equal(Number((await balance(j.cli)).saldo_disponible),4100);assert.equal(Number((await balance(j.soc)).saldo_disponible),4100);
+ assert.equal((await row('select estado from promociones_usos where pedido_id=$1',[j.jid])).estado,'utilizado');
+ });
+ await t.test('campaign controls and audience tables reject browser and non-admin access',async()=>{
+  await assert.rejects(rpc('chamba_campaign_manage',[await person(),'crear',id(),{}]),/administración/);
+  for(const table of ['promociones','promociones_destinatarios','promociones_usos','promociones_activaciones'])assert.equal((await row("select has_table_privilege('authenticated',$1,'SELECT') v",[table])).v,false);
+  for(const fn of ['chamba_promo_quote(uuid,uuid,text)','chamba_campaign_manage(uuid,text,uuid,jsonb)'])assert.equal((await row("select has_function_privilege('anon',$1,'EXECUTE') v",[fn])).v,false);
+ });
  await t.test('promotion limits never spend cash or stack beyond the available commission',async()=>{
  const full=await rpc('chamba_promo_preview',[10000000,13,3000000]);
  assert.equal(full.cliente_paga_centavos,8700000);assert.equal(full.socio_recibe_centavos,8200000);

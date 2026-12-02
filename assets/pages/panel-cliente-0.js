@@ -708,8 +708,8 @@ async function enviarDisputa(pedidoId) {
 }
 
 async function aceptarOferta(ofertaId, pedidoId, precio) {
-  if(!await Custodia.confirmPayment(precio))return;
-  await api('/api/ofertas/'+ofertaId+'/aceptar','POST',{acepto_aviso:true,aviso_version:'custodia-v2'});
+  const payment=await Custodia.confirmPayment(precio,ofertaId);if(!payment)return;
+  await api('/api/ofertas/'+ofertaId+'/contratar','POST',payment);
   await cargarTodo();irATrabajos('proceso');
 }
 
