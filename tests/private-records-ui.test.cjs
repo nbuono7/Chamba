@@ -25,3 +25,8 @@ test('notification job links open the correct provider or client section',()=>{
  w.eval(fs.readFileSync('assets/shared/social-ui.js','utf8'));w.ChambaFocusNotice();assert.equal(selected,expected);assert.equal(w.location.search,'');w.close();
  }
 });
+test('Excel uses Argentine wall time across midnight and preserves birth dates as native date cells',async()=>{
+ const {xlsx}=require('../lib/private-records.cjs'),Excel=require('exceljs'),book=new Excel.Workbook();
+ await book.xlsx.load(await xlsx('personas',['fecha_nacimiento','created_at'],[{fecha_nacimiento:'2006-06-07',created_at:'2026-12-03T01:30:00Z'},{fecha_nacimiento:null,created_at:'2026-12-03T03:00:00Z'}]));
+ const ws=book.getWorksheet('Personas');assert.equal(ws.getCell('A2').value.toISOString(),'2006-06-07T00:00:00.000Z');assert.equal(ws.getCell('A2').numFmt,'dd/mm/yyyy');assert.equal(ws.getCell('B2').value.toISOString(),'2026-12-02T22:30:00.000Z');assert.equal(ws.getCell('B2').numFmt,'dd/mm/yyyy hh:mm');assert.equal(ws.getCell('B3').value.toISOString(),'2026-12-03T00:00:00.000Z');assert.equal(ws.getCell('A3').value,null);
+});
