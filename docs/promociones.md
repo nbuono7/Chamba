@@ -10,10 +10,19 @@ Ejemplo: trabajo $100.000, comisión $18.000, reserva $5.000. Con 13% de descuen
 
 La migración actualiza la configuración y el neto de ofertas todavía abiertas y no pagadas. No cambia custodias, pagos existentes, saldos ni movimientos históricos. Las resoluciones administrativas de trabajos anteriores siguen usando la comisión guardada al contratar.
 
-## Siguientes etapas todavía no activadas
+## Campañas y canje — segunda etapa
 
-- Creación y lanzamiento de campañas con selección de destinatarios, edad (si existe dato), antigüedad, actividad, motivo privado, mensaje y vigencia; prefijos AA/BB/CC/CHA y autorizaciones por usuario/rol.
-- Canje en el checkout web y móvil, reservas atómicas, uso único y reversión al cancelar o devolver. El simulador actual no canjea ni genera códigos.
-- Registro de referido, acreditación idempotente del crédito tras aprobación y primer trabajo con pago liberado; libro separado de créditos, sin retiros. La política está definida; aún no se acreditan bonos.
-- Pausa, reactivación, baja, métricas y envío opcional de novedades. El correo general continúa limitado por el remitente de pruebas de Resend.
-- Portal privado separado de personas/documentos, trabajos y reclamos con exportación a Excel.
+Implementados en `/promociones` para administración, `/beneficios` en web y Perfil → Códigos y bonos en la app:
+- Borrador con código único, mensaje público, motivo privado, destinatario, personas específicas, rangos de edad/antigüedad/pedidos creados/trabajos completados, porcentaje, mínimo inclusive y fechas.
+- AA para clientes, BB para socios, CC para empresas y CHA para públicos combinados. El prefijo no concede acceso: se verifica la audiencia privada y el rol de uso en servidor.
+- Audiencia consultable antes de lanzar y fijada al lanzamiento. Los rangos de edad excluyen cuentas sin fecha de nacimiento registrada y empresas. Actualmente el registro no recopila fecha de nacimiento: esos filtros no producirán destinatarios hasta contar con ese dato; no se infiere de DNI, nombre ni documentos.
+- Lanzamiento explícito, pausa, reactivación antes de vencer y baja definitiva; las condiciones monetarias son inmutables después de crear la campaña. Para cambiarlas se crea otro borrador. No se crean campañas automáticamente durante un despliegue.
+- Notificación optativa por campana/push al lanzar. No se manda correo con el remitente de pruebas actual. El aviso puede anunciar una campaña futura; el canje siempre valida inicio/fin.
+- Un uso por persona/campaña. El código del cliente se aplica en el checkout; el profesional selecciona un beneficio para su próximo trabajo. Las campañas `cliente` requieren cuenta registrada como cliente; las profesionales no se pueden canjear en un pago como cliente. `todos` permite cualquiera de los roles, con un único uso por persona.
+- Primero se aplica el descuento del cliente. El beneficio porcentual del profesional se aplica completo solo si entra en el margen restante; si no, no se consume y queda para otro trabajo. Este beneficio porcentual no es todavía el crédito fijo por referido.
+- Reserva y pago en la misma transacción bajo el bloqueo financiero; índice único impide reutilizar una campaña en otro trabajo. Un reintento del mismo pago devuelve el resultado sin duplicar usos ni movimientos. El precio, condiciones y revisión de beneficio se verifican de nuevo al pagar.
+- La custodia y el libro registran el importe efectivamente pagado y la comisión efectiva. El bruto original, descuentos y reserva estimada quedan en la configuración del trabajo. El neto del socio se conserva, o aumenta por su beneficio profesional.
+- Si pasan siete días sin código se devuelve solo el importe pagado, sin monetizar el descuento, y se revierte el uso; volver a canjear sigue exigiendo campaña activa y vigente. Un reclamo liquidado consume el uso y reparte sobre el pago y comisión efectivos.
+- KPIs: destinatarios, personas con uso reservado/utilizado, conversión a liquidación, bonificación liquidada, comisión efectiva y neto estimado tras la reserva. No equivalen a rentabilidad incremental causal. Si dos beneficios participan en el mismo trabajo, el ingreso aparece en ambas campañas y no se deben sumar como ingreso global.
+
+Pendiente: referido con enlace/atribución y acreditación automática de crédito fijo tras aprobación y primer trabajo con fondos liberados; campañas por email con remitente apto; captura de fecha de nacimiento; portal privado de documentación y exportación. Ninguno de esos pendientes debe presentarse como activo.

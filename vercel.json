@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/promociones",
+      "destination": "/promociones.html"
+    },
+    {
+      "source": "/beneficios",
+      "destination": "/beneficios.html"
+    },
+    {
       "source": "/reclamos",
       "destination": "/reclamos.html"
     },

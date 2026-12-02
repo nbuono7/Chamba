@@ -432,6 +432,33 @@ app.patch('/api/verificaciones-identidad/:id', auth, soloAdmin, async (req, res)
 
 app.get('/', (req, res) => res.json({ status: 'Chamba API ✅' }));
 app.get('/health',async(req,res)=>{await sb('especialidades?select=id&limit=1');res.json({ok:true});});
+// Campaign identity, audience, lifecycle and redemption remain authoritative in PostgreSQL.
+app.get('/api/admin/promociones',auth,soloAdmin,async(req,res)=>res.json(await sb('rpc/chamba_campaign_list','POST',{p_actor:req.usuario.id})));
+app.get('/api/admin/promociones/personas',auth,soloAdmin,async(req,res)=>res.json(await sbAll('usuarios?tipo=in.(cliente,socio)&select=id,nombre,email,tipo,empresa&order=nombre,id')));
+app.post('/api/admin/promociones',limited(20,15*60000),auth,soloAdmin,async(req,res)=>{
+ const b=req.body;
+ if(!uuid(b.request_id)||!Number.isInteger(b.porcentaje)||b.porcentaje<1||b.porcentaje>13||!Number.isSafeInteger(b.minimo_centavos)||b.minimo_centavos<0||b.minimo_centavos>10000000000||!['cliente','socio','empresa','profesionales','todos'].includes(b.destinatario)||typeof b.mensaje!=='string'||!b.mensaje.trim()||b.mensaje.length>1000||typeof b.motivo_privado!=='string'||!b.motivo_privado.trim()||b.motivo_privado.length>2000||!Number.isFinite(Date.parse(b.inicio))||!Number.isFinite(Date.parse(b.fin))||Date.parse(b.fin)<=Date.parse(b.inicio)||!Array.isArray(b.usuarios)||b.usuarios.length>500||b.usuarios.some(x=>!uuid(x)))return res.status(400).json({error:'Revisá destinatarios, vigencia y beneficio (1% a 13%).'});
+ const f=b.filtros;if(!f||typeof f!=='object'||Array.isArray(f)||Object.entries(f).some(([k,v])=>!['edad_min','edad_max','meses_min','meses_max','pedidos_min','pedidos_max','trabajos_min','trabajos_max'].includes(k)||!Number.isInteger(v)||v<0||v>999999))return res.status(400).json({error:'Filtros inválidos.'});
+ try{res.json(await sb('rpc/chamba_campaign_manage','POST',{p_actor:req.usuario.id,p_action:'crear',p_id:b.request_id,p_data:pick(b,['destinatario','porcentaje','minimo_centavos','mensaje','motivo_privado','inicio','fin','filtros','usuarios'])}));}catch{return res.status(400).json({error:'No se pudo crear la campaña. Revisá los rangos y volvé a intentar.'});}
+});
+app.post('/api/admin/promociones/:id/:action',limited(30,15*60000),auth,soloAdmin,async(req,res)=>{
+ if(!uuid(req.params.id)||!['audiencia','lanzar','pausar','reactivar','baja'].includes(req.params.action))return res.status(400).json({error:'Acción inválida.'});
+ try{res.json(await sb('rpc/chamba_campaign_manage','POST',{p_actor:req.usuario.id,p_id:req.params.id,p_action:req.params.action,p_data:{notificar:req.body.notificar===true}}));}catch{return res.status(409).json({error:'No se pudo cambiar la campaña: revisá su estado, vigencia y que tenga destinatarios.'});}
+});
+app.get('/api/promociones',auth,async(req,res)=>{
+ const rows=await sb(`promociones_destinatarios?usuario_id=eq.${req.usuario.id}&select=promocion:promociones(id,codigo,destinatario,porcentaje,minimo_centavos,mensaje,inicio,fin,estado)`);
+ const uses=await sb(`promociones_usos?usuario_id=eq.${req.usuario.id}&estado=neq.revertido&select=promocion_id,estado`);
+ const activation=await sb(`promociones_activaciones?usuario_id=eq.${req.usuario.id}&select=promocion_id`);
+ res.json({items:rows.map(x=>({...x.promocion,uso:uses.find(u=>u.promocion_id===x.promocion.id)?.estado||null})),profesional_activo:activation[0]?.promocion_id||null});
+});
+app.post('/api/promociones/activar-profesional',limited(20,15*60000),auth,async(req,res)=>{
+ if(typeof req.body.codigo!=='string'||req.body.codigo.length>12)return res.status(400).json({error:'Código inválido.'});
+ try{res.json(await sb('rpc/chamba_campaign_activate','POST',{p_actor:req.usuario.id,p_code:req.body.codigo}));}catch{return res.status(400).json({error:'Código no disponible para tu cuenta profesional o ya utilizado.'});}
+});
+app.post('/api/ofertas/:id/cotizar-pago',limited(30,15*60000),auth,async(req,res)=>{
+ if(!uuid(req.params.id)||typeof req.body.codigo!=='string'||req.body.codigo.length>12)return res.status(400).json({error:'Código u oferta inválidos.'});
+ try{res.json(await sb('rpc/chamba_promo_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_code:req.body.codigo}));}catch{return res.status(409).json({error:'La oferta o el código no están disponibles para tu cuenta, importe o fecha.'});}
+});
 // Read-only benefit calculator. Campaign activation and redemption are separate operations.
 app.post('/api/admin/promociones/simular',limited(30,15*60000),auth,soloAdmin,async(req,res)=>{
  const {total_centavos,porcentaje,credito_centavos=0}=req.body;
@@ -1181,7 +1208,8 @@ app.post('/api/ofertas/:id/acordar',auth,async(req,res)=>jobAction(req,res,'part
 app.post('/api/ofertas/:id/contratar',auth,async(req,res)=>{
  const price=req.body.precio_esperado;
  if(!Number.isSafeInteger(price)||price<=1000||price>100000000||req.body.acepto_aviso!==true||req.body.aviso_version!=='custodia-v2')return res.status(400).json({error:'Revisá el precio y aceptá las condiciones.'});
- try{res.json(await sb('rpc/chamba_accept_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_price:price,p_config:req.body.condiciones||{},p_code:String(crypto.randomInt(1000,10000))}));}catch(e){res.status(409).json({error:'No pudimos confirmar esta oferta. Puede haber cambiado el precio, las condiciones o el estado del trabajo. Actualizá para revisarlo.'});}
+ if(req.body.promo_revision!==undefined&&(typeof req.body.promo_revision!=='string'||! /^[a-f0-9]{32}$/.test(req.body.promo_revision)||typeof req.body.codigo_promocional!=='string'||req.body.codigo_promocional.length>12))return res.status(400).json({error:'Revisá el beneficio antes de pagar.'});
+ try{const modern=req.body.promo_revision!==undefined;res.json(await sb(modern?'rpc/chamba_accept_promo_quote':'rpc/chamba_accept_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_price:price,p_config:req.body.condiciones||{},p_code:String(crypto.randomInt(1000,10000)),...(modern?{p_promo_code:req.body.codigo_promocional,p_revision:req.body.promo_revision}:{})}));}catch(e){res.status(409).json({error:'No pudimos confirmar esta oferta. Puede haber cambiado el precio, las condiciones o el estado del trabajo. Actualizá para revisarlo.'});}
 });
 app.post('/api/ofertas/:id/aceptar',auth,async(req,res)=>jobAction(req,res,'accept',req.params.id,{codigo:String(crypto.randomInt(1000,10000)),acepto_aviso:req.body.acepto_aviso===true,aviso_version:req.body.aviso_version}));
 
