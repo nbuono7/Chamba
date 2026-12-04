@@ -33,9 +33,9 @@ window.Custodia=(()=>{
  const main=document.querySelector('main,.main');if(!main)return;
  let box=document.getElementById('custodia-resumen');if(!box){box=document.createElement('aside');box.id='custodia-resumen';box.className='custodia-resumen';main.prepend(box);}
  try{
- const [jobs,notes]=await Promise.all([Chamba.api(base,'/api/custodia/trabajos'),Chamba.api(base,'/api/notificaciones')]);
+ const jobs=await Chamba.api(base,'/api/custodia/trabajos');
  const active=jobs.filter(j=>j.custodia&&!j.custodia.liquidado_at);
- box.innerHTML=Chamba.html(`<a href="/reclamos">Reclamos y saldo${notes.filter(n=>!n.leida_at).length?' · '+notes.filter(n=>!n.leida_at).length+' avisos':''}</a>${active.slice(0,5).map(j=>`<details ${active.length===1?'open':''}><summary>${esc(j.servicio)} · ${esc(labels[j.custodia.estado])}</summary>${card(j.custodia)}<a href="/reclamos?pedido=${esc(j.id)}">Ver trabajo y reclamos</a></details>`).join('')}`);
+ box.innerHTML=Chamba.html(`<a href="/reclamos">Reclamos y saldo</a>${active.slice(0,5).map(j=>`<details ${active.length===1?'open':''}><summary>${esc(j.servicio)} · ${esc(labels[j.custodia.estado])}</summary>${card(j.custodia)}<a href="/reclamos?pedido=${esc(j.id)}">Ver trabajo y reclamos</a></details>`).join('')}`);
  }catch{box.textContent='No pudimos actualizar la custodia. Abrí Reclamos y saldo para volver a intentar.';const a=document.createElement('a');a.href='/reclamos';a.textContent='Abrir';box.append(a);}
  }
  if(/\/panel-(cliente|socio)|\/admin/.test(location.pathname)){document.addEventListener('DOMContentLoaded',notices);setInterval(()=>{if(!document.hidden)notices();},60000);}

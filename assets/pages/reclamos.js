@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const base='https://chamba-backend-vurx.onrender.com',api=(p,m='GET',b)=>Chamba.api(base,p,m,b),$=id=>document.getElementById(id),esc=Chamba.escape,fmt=Custodia.money,date=Custodia.date;
- let me,config,jobs=[],claims=[],wallet,notes=[],current,requestId=crypto.randomUUID();const retries=new WeakMap();
+ let me,config,jobs=[],claims=[],wallet,current,requestId=crypto.randomUUID();const retries=new WeakMap();
  const html=(id,value)=>$(id).innerHTML=Chamba.html(value);
  function error(e){$('error').textContent=e.message||String(e);$('error').hidden=false;Chamba.notice(e.message||String(e));}
  async function action(fn,button){if(button)button.disabled=true;try{$('error').hidden=true;await fn();}catch(e){error(e);}finally{if(button)button.disabled=false;}}
@@ -9,12 +9,12 @@
  function age(r){const d=(Date.now()-new Date(r.created_at))/86400000;return d>=config.rojo_dias?'urgente':d>=config.amarillo_dias?'atencion':'reciente';}
  const ageLabel={urgente:'Urgente',atencion:'Requiere atención',reciente:'Reciente'};
  async function load(){
- const data=await Promise.all([api('/api/custodia/me'),api('/api/custodia/config'),api('/api/custodia/trabajos'),api('/api/reclamos'),api('/api/saldo'),api('/api/notificaciones')]);[me,config,jobs,claims,wallet,notes]=data;
+ const data=await Promise.all([api('/api/custodia/me'),api('/api/custodia/config'),api('/api/custodia/trabajos'),api('/api/reclamos'),api('/api/saldo')]);[me,config,jobs,claims,wallet]=data;
  localStorage.setItem('chamba_user',JSON.stringify({...JSON.parse(localStorage.getItem('chamba_user')||'{}'),...me}));
  $('cuenta').textContent=me.estado==='aprobado'?me.nombre:me.nombre+' · Cuenta '+me.estado+'. Tenés acceso limitado a tus reclamos y retiros. Cada saldo disponible tras una baja tiene su propio plazo de 7 días.';
  $('volver').href=me.estado==='aprobado'?(me.tipo==='admin'?'/admin':me.tipo==='socio'?'/panel-socio':'/panel-cliente'):'/reclamos';
  $('ajustes').hidden=me.tipo!=='admin';$('legados').hidden=me.tipo!=='admin';$('nuevo').hidden=me.tipo==='admin';
- renderJobs();renderClaims();renderWallet();renderNotes();
+ renderJobs();renderClaims();renderWallet();
  }
  function renderJobs(){html('lista-trabajos',jobs.filter(j=>j.custodia||['pagado','liberado'].includes(j.estado_pago)).map(j=>`<article class="card"><h3>${esc(j.servicio)}</h3><p class="meta">Trabajo ${esc(j.id)}</p>${j.custodia?Custodia.card(j.custodia):'<p>Trabajo anterior al nuevo sistema. Se conserva su historial; no se le inventa una fecha de pago. Administración debe revisar cualquier incidencia.</p>'}${me.tipo!=='admin'?`<button data-action="nuevo" data-id="${esc(j.id)}">Ver opciones de reclamo</button>`:''}</article>`).join('')||'<p class="empty">No tenés trabajos con dinero en custodia.</p>');}
  function renderClaims(){
@@ -32,7 +32,6 @@
  const rows=wallet.movimientos.filter(r=>(r.pedido_id||'').includes($('mov-trabajo').value.trim())).filter(r=>!$('mov-desde').value||Chamba.dateKey(r.created_at)>=$('mov-desde').value).filter(r=>!$('mov-hasta').value||Chamba.dateKey(r.created_at)<=$('mov-hasta').value);
  html('movimientos','<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Importe</th><th>Trabajo / detalle</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(date(r.created_at))}</td><td>${esc(r.motivo.replaceAll('_',' '))}<br><small>${esc(r.origen)} → ${esc(r.destino)}</small></td><td>${esc(fmt(r.centavos))}</td><td>${esc(r.pedido_id||'—')}<br>${esc(r.datos.motivo||'')}${r.datos.total?'<br>Total: '+esc(fmt(r.datos.total)):''}</td></tr>`).join('')+'</tbody></table></div>');
  }
- function renderNotes(){html('notificaciones',notes.map(n=>`<article class="card"><strong>${esc(n.titulo)}</strong><p>${esc(n.mensaje)}</p><p class="meta">${esc(date(n.created_at))}</p>${n.reclamo_id?`<button data-action="detalle" data-id="${esc(n.reclamo_id)}">Ver reclamo</button> `:''}${!n.leida_at?`<button data-action="leida" data-id="${esc(n.id)}">Marcar como leído</button>`:''}</article>`).join('')||'<p>No tenés avisos.</p>');}
  function newClaim(id){$('form-reclamo').reset();requestId=crypto.randomUUID();html('pedido',jobs.filter(j=>j.profesional_id&&[j.usuario_id,j.profesional_id].includes(me.id)).map(j=>`<option value="${esc(j.id)}">${esc(j.servicio)} · ${esc(j.id)}</option>`).join(''));if(id)$('pedido').value=id;updateType();$('crear').showModal();}
  function updateType(){const j=jobs.find(j=>j.id===$('pedido').value),e=j?.custodia;const can=!!e&&j.usuario_id===me.id&&e.estado==='retenido'&&new Date(e.reclamo_hasta)>Date.now()&&!claims.some(r=>r.pedido_id===j.id&&r.tipo==='dinero');$('tipo').options[0].disabled=!can;$('tipo').value=can?'dinero':'conducta';}
  async function files(input){const list=[...input.files];if(list.length>5)throw Error('Adjuntá hasta 5 imágenes.');return Promise.all(list.map(f=>{if(f.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(f.type))throw Error('Cada imagen debe ser JPG, PNG o WebP y pesar hasta 8 MB.');return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(Error('No pudimos leer la imagen.'));r.onload=()=>resolve({nombre:f.name,mime:f.type,data:r.result.split(',')[1]});r.readAsDataURL(f);});}));}

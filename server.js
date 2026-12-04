@@ -1575,7 +1575,7 @@ app.post('/api/internal/push',async(req,res)=>{
  res.json(await require('./pushService').dispatchPush({db:sb,fetch,accessToken:process.env.EXPO_ACCESS_TOKEN}));
 });
 app.get('/api/notificaciones',auth,async(req,res)=>{
- const rows=await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at&order=created_at.desc&limit=100`);
+ const rows=await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&created_at=gt.${encodeURIComponent(new Date(Date.now()-48*60*60*1000).toISOString())}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at&order=created_at.desc&limit=100`);
  res.json(rows.map(({clave,...n})=>({...n,destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null})));
 });
 app.get('/api/notificaciones/:id',auth,async(req,res)=>{

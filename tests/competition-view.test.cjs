@@ -1,0 +1,20 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {JSDOM}=require('jsdom');
+const fs=require('node:fs');
+test('competition view separates own bid and fetches changed counteroffers on reopen',async()=>{
+ const dom=new JSDOM('<button data-competencia="job">Ver</button>',{runScripts:'outside-only',url:'https://example.test'}),w=dom.window;
+ w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+ w.HTMLDialogElement.prototype.close=function(){this.open=false;this.dispatchEvent(new w.Event('close'));};
+ let price=40000,calls=0;
+ w.Chamba={formatDate:()=>'',api:async()=>{calls++;return [{propia:false,precio_ofertado:price,ultima_oferta_de:'cliente'},{propia:true,precio_ofertado:42000,ultima_oferta_de:'socio'}];}};
+ w.eval(fs.readFileSync('assets/shared/social-ui.js','utf8'));
+ const open=async()=>{w.document.querySelector('[data-competencia]').click();await new Promise(r=>setImmediate(r));};
+ await open();
+ assert.match(w.document.querySelector('.competition-group').textContent,/Otro socio · Oferta 1/);
+ assert.match(w.document.querySelector('.competition-group').textContent,/Contraoferta del cliente/);
+ assert.match(w.document.querySelector('.competition-own').textContent,/Tu oferta actual/);
+ w.document.querySelector('dialog').close();price=38000;await open();
+ assert.equal(calls,2);assert.match(w.document.querySelector('.competition-group').textContent,/38.000/);
+ dom.window.close();
+});
