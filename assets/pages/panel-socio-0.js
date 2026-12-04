@@ -265,7 +265,7 @@ function renderCardProceso(t) {
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
     ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
-      <div><div style="font-size:12px;color:var(--teal-dark)">Tu pago al completar</div><div style="font-size:22px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(t.precio_socio))}</div></div>
+      <div><div style="font-size:12px;color:var(--teal-dark)">Importe neto del trabajo</div><div style="font-size:22px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(t.precio_socio))}</div></div>
       <div><div style="font-size:12px;color:var(--teal-dark)">Comisión ChamBA</div><div style="font-size:15px;font-weight:600;color:var(--teal-dark)">${Chamba.escape(fmt(t.comision))}</div></div>
     </div>
     <div style="background:#fff;border:2px solid var(--teal);border-radius:12px;padding:18px;text-align:center">
@@ -300,7 +300,7 @@ function renderCardCompletado(t) {
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
     ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
-    <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Cobrado: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
+    <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Importe neto del trabajo: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
     ${renderBloqueDisputa(t.id)}
   </div>`;
 }
