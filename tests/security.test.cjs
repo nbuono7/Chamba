@@ -63,6 +63,21 @@ test('chat pages return the latest 50 messages in chronological order with bound
  const next=harness([[chat],[]]);assert.equal((await next.request('get','/api/mensajes/'+job+'?page=true&before='+r.body.next_before,partner)).status,200);
  assert.match(next.calls[1][0],/created_at\.lt\./);assert.match(next.calls[1][0],/id\.lt\./);
 });
+test('chat can poll and page timestamps without timezone from the production messages table',async()=>{
+ for(const at of ['2026-12-04T00:38:17.809237','2026-12-04T00:38:17']) {
+  const row={id:job,created_at:at,contenido:'Mensaje guardado'};
+  const first=harness([[chat],[row]]);
+  const page=await first.request('get','/api/mensajes/'+job+'?page=true',client);
+  assert.equal(page.status,200);
+  for(const direction of ['after','before']) {
+   const next=harness([[chat],[row]]);
+   const result=await next.request('get','/api/mensajes/'+job+'?page=true&'+direction+'='+page.body.latest,partner);
+   assert.equal(result.status,200);
+   assert.equal(result.body.messages[0].contenido,row.contenido);
+   assert.ok(next.calls[1][0].includes(encodeURIComponent(at)));
+  }
+ }
+});
 test('chat rejects malformed cursors and resets cursors from a previous assignment',async()=>{
  for(const cursor of ['invalid',Buffer.from(JSON.stringify({at:'2026-01-01)or(true)',id:job,revision:2})).toString('base64url')]){
   const h=harness([[chat]]);assert.equal((await h.request('get','/api/mensajes/'+job+'?page=true&after='+cursor,client)).status,400);assert.equal(h.calls.length,1);

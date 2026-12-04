@@ -523,7 +523,7 @@ function renderCardCliProceso(p) {
         <div style="font-size:13px;font-weight:600;color:var(--teal-dark);margin-bottom:6px">🔐 Tu código de verificación</div>
         <div class="codigo-num">${Chamba.escape(p.codigo_verificacion)}</div>
       </div>
-      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado el trabajo</strong>. El código desbloquea su pago.</div>` : ''}
+      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado el trabajo</strong>. El código inicia las 48 horas para reclamar antes de liberar el pago.</div>` : ''}
     ${p.codigo_usado ? '<div style="background:var(--teal);color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:500;margin:10px 0">✅ Código verificado — consultá el estado del dinero en Reclamos y saldo</div>' : ''}
     <div style="margin-top:14px">
       <div style="font-size:13px;font-weight:600;margin-bottom:6px">💬 Chat con el socio</div>

@@ -1272,7 +1272,7 @@ app.get('/api/mensajes/:pedido_id', auth, async (req, res) => {
           const value=req.query[direction];
           if(typeof value!=='string'||value.length>400)throw Error();
           cursor=JSON.parse(Buffer.from(value,'base64url').toString());
-          if(!uuid(cursor.id)||!Number.isInteger(cursor.revision)||typeof cursor.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)$/.test(cursor.at)||!Number.isFinite(Date.parse(cursor.at)))throw Error();
+          if(!uuid(cursor.id)||!Number.isInteger(cursor.revision)||typeof cursor.at!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|[+-]\d\d:\d\d)?$/.test(cursor.at)||!Number.isFinite(Date.parse(cursor.at)))throw Error();
         }catch{return res.status(400).json({error:'Paginación inválida.'});}
       }
       if(cursor&&cursor.revision!==pedido.revision)return res.json({messages:[],revision:pedido.revision,reset:true});
