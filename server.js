@@ -13,7 +13,7 @@ const { emailBienvenidaCliente, emailSocioAprobado, emailSocioRechazado, emailPe
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
-app.use(cors({ origin: (origin,cb) => cb(null,!origin || origin === 'https://chamba-vert.vercel.app' || (process.env.NODE_ENV !== 'production' && /^http:\/\/localhost(:\d+)?$/.test(origin))) }));
+app.use(cors({ origin: (origin,cb) => cb(null,!origin || ['https://chamba-vert.vercel.app','https://chambaok.com.ar','https://www.chambaok.com.ar'].includes(origin) || (process.env.NODE_ENV !== 'production' && /^http:\/\/localhost(:\d+)?$/.test(origin))) }));
 app.use((req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('Cache-Control','no-store');next();});
 const limited=(limit,windowMs=60000)=>rateLimit({windowMs,limit,standardHeaders:'draft-8',legacyHeaders:false,message:{error:'Demasiados intentos. Esperá unos minutos y volvé a probar.'}});
 app.use('/api',limited(300));
