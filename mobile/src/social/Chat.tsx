@@ -73,7 +73,7 @@ export function Conversations() {
     <Page>
       <Title>Mensajes</Title>
       <Copy muted>
-        Los trabajos terminados conservan su conversación en modo lectura.
+        Las Changas terminadas conservan su conversación en modo lectura.
       </Copy>
       <Button
         secondary
@@ -346,7 +346,7 @@ export function Chat({ job, close }: { job: Job; close: () => void }) {
             )}
             {!!error && <Copy>{error}</Copy>}
           </ScrollView>
-          {readOnly && !closed && <View style={{padding:16}}><Copy muted>Trabajo terminado. Podés leer la conversación, pero ya no enviar mensajes.</Copy></View>}
+          {readOnly && !closed && <View style={{padding:16}}><Copy muted>Changa terminada. Podés leer la conversación, pero ya no enviar mensajes.</Copy></View>}
           {!closed && !readOnly && (
             <View style={{ padding: 16, gap: 10 }}>
               <Field

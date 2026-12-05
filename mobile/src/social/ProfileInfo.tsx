@@ -208,7 +208,7 @@ export function ProfileInfo() {
       <Folder title="Mis favoritos" icon="star-outline">
       {!favorites.length && (
         <Copy muted>
-          Agregá Socios o Empresas desde las ofertas de tus trabajos.
+          Agregá Socios o Empresas desde las ofertas de tus Changas.
         </Copy>
       )}
       {favorites.map((f) => (

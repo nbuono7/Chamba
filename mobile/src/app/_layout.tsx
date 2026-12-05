@@ -82,7 +82,7 @@ function Navigation() {
       >
         <Tabs.Screen name="activity" options={{ href: null }} />
         <Tabs.Screen name="index" options={{ title: "Inicio" }} />
-        <Tabs.Screen name="jobs" options={{ title: "Mis trabajos" }} />
+        <Tabs.Screen name="jobs" options={{ title: "Mis Changas" }} />
         <Tabs.Screen name="messages" options={{ title: "Mensajes" }} />
         <Tabs.Screen name="wallet" options={{ title: "Billetera" }} />
         <Tabs.Screen name="profile" options={{ title: "Perfil" }} />

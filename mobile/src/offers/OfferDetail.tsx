@@ -256,7 +256,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
             />
             {snapshot && !current && (
               <Copy>
-                El trabajo ya no está disponible para negociar desde tu cuenta.
+                La Changa ya no está disponible para negociar desde tu cuenta.
               </Copy>
             )}
             {snapshot && current && (
@@ -264,7 +264,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                 <Copy muted>
                   {current.estado === "nuevo"
                     ? "El precio incluye mano de obra, insumos y traslados si corresponden."
-                    : "Este trabajo ya no admite nuevas ofertas."}
+                    : "Esta Changa ya no admite nuevas ofertas."}
                 </Copy>
                 {visible.length === 0 && !canNew && (
                   <Copy>Todavía no hay ofertas para mostrar.</Copy>
@@ -277,7 +277,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                       backgroundColor: colors.surface,
                     }}
                   >
-                    <Copy size={20}>Ofertas de este trabajo</Copy>
+                    <Copy size={20}>Ofertas de esta Changa</Copy>
                     <Copy muted>
                       Últimos precios propuestos, incluidas las contraofertas.
                       Se actualizan al tocar Actualizar ofertas.
@@ -329,7 +329,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                         <Copy muted>
                           Calificación:{" "}
                           {offer.rep_promedio || "Sin calificaciones"} ·{" "}
-                          {offer.trabajos_completados || 0} trabajos
+                          {offer.trabajos_completados || 0} Changas
                         </Copy>
                       ) : (
                         <Copy muted>
@@ -389,7 +389,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                 })}
                 {canNew && !editing && !confirm && (
                   <Button
-                    title="Cotizar este trabajo"
+                    title="Cotizar esta Changa"
                     onPress={() => {
                       setEditing("new");
                       setPrice("");
@@ -399,7 +399,7 @@ export function OfferDetail({ job, close }: { job: Job; close: () => void }) {
                 {editing && !confirm && (
                   <>
                     <Field
-                      label="Precio del trabajo en pesos (sin centavos)"
+                      label="Precio de la Changa en pesos (sin centavos)"
                       value={price}
                       onChangeText={setPrice}
                       editable={!busy}

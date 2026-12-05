@@ -287,7 +287,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
           )}
           {step === 2 && (
             <>
-              <Title>{company ? "Datos de la empresa" : "Tu trabajo"}</Title>
+              <Title>{company ? "Datos de la empresa" : "Tu actividad profesional"}</Title>
               <Copy muted>2 de 3</Copy>
               {company && (
                 <>

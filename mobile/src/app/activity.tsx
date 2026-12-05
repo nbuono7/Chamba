@@ -29,7 +29,7 @@ function ActivityContent() {
       if (n.pedido_id && n.destino !== "reclamo") {
         const jobs = await api<Job[]>(n.destino === "chat" ? "/api/conversaciones" : "/api/pedidos", token);
         job = jobs.find(j => j.id === n.pedido_id);
-        if (!job) throw Error("Este trabajo ya no está disponible para tu cuenta.");
+        if (!job) throw Error("Esta Changa ya no está disponible para tu cuenta.");
       }
       if (!active) return;
       setResult({notice:n,job});

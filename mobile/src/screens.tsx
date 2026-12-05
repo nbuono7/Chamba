@@ -105,7 +105,7 @@ export function Home() {
         <Copy muted>
           {accountLabel(user)} · {user?.especialidad || "Tus servicios"}
         </Copy>
-        <Title>Hay trabajo por hacer.</Title>
+        <Title>Hay Changas por hacer.</Title>
         <Copy muted>Oportunidades de tus especialidades y zona.</Copy>
         {opportunities.loading && (
           <ActivityIndicator color={colors.accent} />
@@ -282,7 +282,7 @@ function JobRow({ job }: { job: Job }) {
         <Copy>Urgencia alta: podés cobrar un poco más.</Copy>
       )}
       <Copy muted>{job.descripcion || "Sin descripción"}</Copy>
-      <Button secondary title={job.estado === "nuevo" ? "Ver ofertas" : "Ver trabajo"} onPress={() => setDetail(true)} />
+      <Button secondary title={job.estado === "nuevo" ? "Ver ofertas" : "Ver Changa"} onPress={() => setDetail(true)} />
       {job.zona && (
         <Copy muted size={14}>
           {job.zona}
@@ -315,11 +315,11 @@ export function Jobs() {
         }
         ListHeaderComponent={
           <>
-            <Title>Mis trabajos</Title>
+            <Title>Mis Changas</Title>
             <Copy muted>
               {mode === "cliente"
                 ? "Lo que pediste para tu casa."
-                : "Tus trabajos asignados."}
+                : "Tus Changas asignadas."}
             </Copy>
             {r.error && <ErrorBox text={r.error} retry={r.reload} />}
             {mode === "profesional" && (
@@ -353,7 +353,7 @@ export function Jobs() {
                     }
                   />
                 ))}
-                <Copy size={22}>Trabajos asignados</Copy>
+                <Copy size={22}>Changas asignadas</Copy>
               </View>
             )}
           </>
@@ -362,11 +362,11 @@ export function Jobs() {
         ListEmptyComponent={
           !r.loading && !r.error ? (
             <Empty
-              title="Tu próximo trabajo empieza acá"
+              title="Tu próxima Changa empieza acá"
               body={
                 mode === "cliente"
                   ? "Elegí un oficio desde Inicio para pedir un servicio."
-                  : "Cuando aceptes un trabajo lo vas a encontrar acá."
+                  : "Cuando aceptes una Changa la vas a encontrar acá."
               }
             />
           ) : undefined

@@ -248,7 +248,7 @@ export function NewRequest({
                   editable={!busy}
                   multiline
                   maxLength={6000}
-                  placeholder="Contanos qué pasa y qué trabajo necesitás."
+                  placeholder="Contanos qué pasa y qué Changa necesitás."
                   onChangeText={(descripcion) =>
                     setDraft((d) => ({ ...d, descripcion }))
                   }
@@ -278,7 +278,7 @@ export function NewRequest({
                     setDraft((d) => ({ ...d, urgencia })),
                   ),
                 )}
-                <Copy>¿Dónde es el trabajo?</Copy>
+                <Copy>¿Dónde es la Changa?</Copy>
                 {loading && <ActivityIndicator color={colors.accent} />}{" "}
                 {!!loadError && (
                   <>
@@ -368,7 +368,7 @@ export function NewRequest({
                   eligibleFavorites(relations, service).length === 0 && (
                     <Copy muted>
                       No tenés favoritos para este rubro. Podés agregarlos desde
-                      las ofertas de tus trabajos.
+                      las ofertas de tus Changas.
                     </Copy>
                   )}
                 {chooseFavorite &&
@@ -441,8 +441,8 @@ export function NewRequest({
             {stage === "done" && (
               <>
                 <Title>Pedido publicado</Title>
-                <Copy>Ya podés verlo en Mis trabajos y esperar ofertas.</Copy>
-                <Button title="Ver mis trabajos" onPress={viewJobs} />
+                <Copy>Ya podés verlo en Mis Changas y esperar ofertas.</Copy>
+                <Button title="Ver mis Changas" onPress={viewJobs} />
               </>
             )}
             {stage === "uncertain" && (
@@ -450,10 +450,10 @@ export function NewRequest({
                 <Title>Revisemos tu pedido</Title>
                 <Copy>
                   Se cortó la conexión y no pudimos confirmar la respuesta. El
-                  pedido podría haberse publicado. Revisá Mis trabajos antes de
+                  pedido podría haberse publicado. Revisá Mis Changas antes de
                   volver a enviarlo.
                 </Copy>
-                <Button title="Revisar mis trabajos" onPress={viewJobs} />
+                <Button title="Revisar mis Changas" onPress={viewJobs} />
               </>
             )}
             {!!error && (
