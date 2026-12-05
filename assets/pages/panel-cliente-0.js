@@ -315,7 +315,7 @@ async function guardarUbicacionFinal() {
   if (!ubSeleccionActual && !ubEditandoId) return showInfo('⚠️', 'Faltan datos', 'Elegí una dirección primero.');
   const tipoBtn = document.querySelector('.chip-btn[data-tipo].active');
   const tipo = tipoBtn ? tipoBtn.dataset.tipo : 'residencia';
-  const nombres = { residencia: 'Casa', trabajo: 'Trabajo' };
+  const nombres = { residencia: 'Casa', trabajo: 'Changa' };
   const etiqueta = tipo === 'otra' ? document.getElementById('ub-etiqueta-custom').value.trim() : nombres[tipo];
   if (tipo === 'otra' && !etiqueta) return showInfo('⚠️', 'Faltan datos', 'Contanos qué ubicación es (ej: Casa de mi mamá).');
   const piso_depto = document.getElementById('ub-piso').value.trim();
@@ -330,7 +330,7 @@ async function guardarUbicacionFinal() {
   }
   if (r.error) return showInfo('❌', 'Error', r.error);
   resetFormularioUbicacion();
-  showInfo('✅', ubEditandoId ? 'Ubicación actualizada' : 'Ubicación agregada', 'Ya la podés usar al publicar un trabajo.');
+  showInfo('✅', ubEditandoId ? 'Ubicación actualizada' : 'Ubicación agregada', 'Ya la podés usar al publicar una Changa.');
   cargarUbicaciones();
 }
 
@@ -361,7 +361,7 @@ async function marcarPredeterminada(id) {
 }
 
 async function eliminarUbicacion(id) {
-  showConfirm('🗑️', '¿Eliminar ubicación?', 'No vas a poder usarla más al publicar trabajos.', async () => {
+  showConfirm('🗑️', '¿Eliminar ubicación?', 'No vas a poder usarla más al publicar Changas.', async () => {
     const r = await api(`/api/ubicaciones/${id}`, 'DELETE');
     if (r.error) return showInfo('❌', 'Error', r.error);
     cargarUbicaciones();
@@ -455,14 +455,14 @@ function renderTodo() {
   badgeTotal.textContent = totalTrabajos;
   badgeTotal.style.display = totalTrabajos > 0 ? 'inline-flex' : 'none';
 
-  document.getElementById('lista-esperando').innerHTML = Chamba.html([...esperando, ...cancelados].map(p => renderCardEsperando(p)).join('') || '<div class="empty">No tenés trabajos esperando ofertas.</div>');
-  document.getElementById('lista-negociacion').innerHTML = Chamba.html(negociacion.map(p => renderCardNegociacion(p)).join('') || '<div class="empty">No tenés trabajos en negociación.</div>');
+  document.getElementById('lista-esperando').innerHTML = Chamba.html([...esperando, ...cancelados].map(p => renderCardEsperando(p)).join('') || '<div class="empty">No tenés Changas esperando ofertas.</div>');
+  document.getElementById('lista-negociacion').innerHTML = Chamba.html(negociacion.map(p => renderCardNegociacion(p)).join('') || '<div class="empty">No tenés Changas en negociación.</div>');
   // Preservar mensajes de chat sin enviar antes de redibujar (el auto-refresh no debe borrarlos)
   const chatsEnCurso = {};
   document.querySelectorAll('[id^="chat-in-"]').forEach(inp => { if (inp.value) chatsEnCurso[inp.id] = inp.value; });
-  document.getElementById('lista-proceso').innerHTML = Chamba.html(proceso.map(p => renderCardProceso(p)).join('') || '<div class="empty">No tenés trabajos en proceso.</div>');
+  document.getElementById('lista-proceso').innerHTML = Chamba.html(proceso.map(p => renderCardProceso(p)).join('') || '<div class="empty">No tenés Changas en proceso.</div>');
   Object.entries(chatsEnCurso).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
-  document.getElementById('lista-completados').innerHTML = Chamba.html(completados.map(p => renderCardCompletado(p)).join('') || '<div class="empty">No tenés trabajos completados aún.</div>');
+  document.getElementById('lista-completados').innerHTML = Chamba.html(completados.map(p => renderCardCompletado(p)).join('') || '<div class="empty">No tenés Changas completadas aún.</div>');
 
   proceso.forEach(p => cargarMensajes(p.id));
   renderActividadReciente();
@@ -471,16 +471,16 @@ function renderTodo() {
 function renderActividadReciente() {
   const box = document.getElementById('actividad-reciente');
   if (!misPedidos.length) {
-    box.innerHTML = Chamba.html(`<div style="text-align:center;padding:20px 10px"><div style="font-size:14px;color:var(--text-mid);margin-bottom:12px">Todavía no publicaste ningún trabajo.</div><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){goTo('nuevo-pedido')})}>➕ Publicar mi primer trabajo</button></div>`);
+    box.innerHTML = Chamba.html(`<div style="text-align:center;padding:20px 10px"><div style="font-size:14px;color:var(--text-mid);margin-bottom:12px">Todavía no publicaste ningún trabajo.</div><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){goTo('nuevo-pedido')})}>➕ Publicar mi primera Changa</button></div>`);
     return;
   }
   const eventos = misPedidos.map(p => {
     const ofertasPedido = (todasOfertas[p.id] || []).filter(o => o.estado !== 'rechazada');
     if (p.estado === 'cancelado') return { icon: '🗑️', texto: `Cancelaste la solicitud de <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
-    if (p.estado === 'completado') return { icon: '✅', texto: `Completaste el trabajo de <strong>${Chamba.escape(p.servicio)}</strong>${Chamba.escape(p.calificado ? '' : ' — todavía no lo calificaste')}`, fecha: p.created_at };
+    if (p.estado === 'completado') return { icon: '✅', texto: `Completaste la Changa de <strong>${Chamba.escape(p.servicio)}</strong>${Chamba.escape(p.calificado ? '' : ' — todavía no lo calificaste')}`, fecha: p.created_at };
     if (p.estado === 'en_proceso') return { icon: '⚙️', texto: `<strong>${Chamba.escape(p.servicio)}</strong> está en proceso — pagaste ${Chamba.escape(fmt(p.precio_cliente))}`, fecha: p.created_at };
     if (ofertasPedido.length) return { icon: '💬', texto: `Recibiste ${Chamba.escape(ofertasPedido.length)} oferta${Chamba.escape(ofertasPedido.length!==1?'s':'')} para <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
-    return { icon: '🔍', texto: `Publicaste un trabajo de <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
+    return { icon: '🔍', texto: `Publicaste una Changa de <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
   }).sort((a,b) => new Date(b.fecha) - new Date(a.fecha)).slice(0, 6);
 
   box.innerHTML = Chamba.html(eventos.map(e => `<div class="actividad-item">
@@ -536,7 +536,7 @@ function renderCardNegociacion(p) {
         <div class="oferta-card ${Chamba.escape(i===0?'mejor':'')}">
           ${i===0 ? '<div style="font-size:11px;font-weight:600;color:var(--teal);margin-bottom:6px">⭐ MEJOR OFERTA</div>' : ''}
           <div class="oferta-header">
-            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}${o.es_empresa ? ' <span class="badge">Empresa</span>' : ''}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} trabajos</div></div>
+            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}${o.es_empresa ? ' <span class="badge">Empresa</span>' : ''}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} Changas</div></div>
             <div class="oferta-precio">${Chamba.escape(fmt(o.precio_ofertado))}</div>
           </div>
           ${o.ultima_oferta_de==='cliente' ? `<div style="font-size:12px;color:var(--amber);font-weight:500;margin-top:4px">⏳ Esperando respuesta del socio a tu contraoferta</div>` : ''}
@@ -576,7 +576,7 @@ function renderCardProceso(p) {
         <div style="font-size:13px;font-weight:600;color:var(--teal-dark);margin-bottom:6px">🔐 Tu código de verificación</div>
         <div class="codigo-num">${Chamba.escape(p.codigo_verificacion)}</div>
       </div>
-      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado el trabajo</strong>. El código inicia las 48 horas para reclamar antes de liberar el pago.</div>` : ''}
+      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado la Changa</strong>. El código inicia las 48 horas para reclamar antes de liberar el pago.</div>` : ''}
     ${p.codigo_usado ? '<div style="background:var(--teal);color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:500;margin:10px 0">✅ Código verificado — consultá el estado del dinero en Reclamos y saldo</div>' : ''}
     <div style="margin-top:14px">
       <div style="font-size:13px;font-weight:600;margin-bottom:6px">💬 Chat con el socio</div>
@@ -653,7 +653,7 @@ async function marcarRelacionSocio(socioId, tipo) {
   await cargarRelacionesSocio();
   await cargarTodo();
   showInfo(tipo === 'favorito' ? '⭐' : '🚫', tipo === 'favorito' ? 'Agregado a favoritos' : 'Socio bloqueado',
-    tipo === 'favorito' ? 'Vas a poder elegirlo directamente la próxima vez que pidas un servicio.' : 'Este socio no va a poder ver tus próximos trabajos. No se le va a avisar.');
+    tipo === 'favorito' ? 'Vas a poder elegirlo directamente la próxima vez que pidas un servicio.' : 'Este socio no va a poder ver tus próximos Changas. No se le va a avisar.');
 }
 
 async function quitarRelacionSocio(socioId) {
@@ -724,17 +724,17 @@ async function enviarContraoferta(ofertaId) {
 }
 
 async function buscarOtroSocio(pedidoId) {
-  showConfirm('🔄', '¿Buscar otro socio?', 'Se cancelarán todas las ofertas actuales y el trabajo volverá a estar disponible para otros socios.',
+  showConfirm('🔄', '¿Buscar otro socio?', 'Se cancelarán todas las ofertas actuales y la Changa volverá a estar disponible para otros socios.',
     async () => { await api('/api/pedidos/' + pedidoId + '/buscar-otro-socio', 'POST'); await cargarTodo(); });
 }
 
 async function cancelarPedido(pedidoId) {
-  showConfirm('🗑️', '¿Eliminar solicitud?', 'Los socios que ofertaron verán que el trabajo fue cancelado.',
+  showConfirm('🗑️', '¿Eliminar solicitud?', 'Los socios que ofertaron verán que la Changa fue cancelado.',
     async () => { await api('/api/pedidos/' + pedidoId, 'PATCH', { estado: 'cancelado' }); await cargarTodo(); }, 'Sí, eliminar');
 }
 
 async function eliminarPedido(pedidoId) {
-  showConfirm('🗑️', '¿Eliminar de tu vista?', 'El trabajo cancelado desaparecerá de tu lista.',
+  showConfirm('🗑️', '¿Eliminar de tu vista?', 'La Changa cancelado desaparecerá de tu lista.',
     async () => { await api('/api/pedidos/' + pedidoId, 'DELETE'); await cargarTodo(); }, 'Sí, eliminar');
 }
 
@@ -831,15 +831,15 @@ async function publicarTrabajo() {
   document.getElementById('pedido-ok').style.display = 'none';
   document.getElementById('pedido-err').style.display = 'none';
   if (!servicio || !descripcion) { const e=document.getElementById('pedido-err'); e.textContent='Completá todos los campos.'; e.style.display='block'; return; }
-  if (!ubicacion_id) { const e=document.getElementById('pedido-err'); e.textContent='Elegí dónde es el trabajo.'; e.style.display='block'; return; }
+  if (!ubicacion_id) { const e=document.getElementById('pedido-err'); e.textContent='Elegí dónde es la Changa.'; e.style.display='block'; return; }
   const destinatario = document.getElementById('p-destinatario').value;
   const socio_preferido_id = destinatario === 'favorito' ? document.getElementById('p-favorito').value : '';
   if (destinatario === 'favorito' && !socio_preferido_id) { const e=document.getElementById('pedido-err'); e.textContent='Elegí a qué favorito se lo ofrecés (o cambiá a "Cualquier socio disponible").'; e.style.display='block'; return; }
   const ubicacion = misUbicaciones.find(u => u.id === ubicacion_id);
   const mensajeConfirmacion = socio_preferido_id
-    ? `Estás por solicitar un trabajo de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}), dirigido únicamente a tu favorito elegido. Nadie más lo va a ver. ¿Confirmás?`
-    : `Estás por solicitar un trabajo de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}). Los socios cercanos a esa zona van a ver tu pedido primero. ¿Confirmás?`;
-  showConfirm('📍', 'Confirmá la zona del trabajo', mensajeConfirmacion,
+    ? `Estás por solicitar una Changa de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}), dirigido únicamente a tu favorito elegido. Nadie más lo va a ver. ¿Confirmás?`
+    : `Estás por solicitar una Changa de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}). Los socios cercanos a esa zona van a ver tu pedido primero. ¿Confirmás?`;
+  showConfirm('📍', 'Confirmá la zona de la Changa', mensajeConfirmacion,
     () => confirmarPublicarTrabajo(servicio, descripcion, ubicacion_id, socio_preferido_id), '✅ Sí, publicar');
 }
 

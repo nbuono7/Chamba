@@ -1,4 +1,5 @@
 require('./instrument'); // Sentry SIEMPRE primero, antes de cualquier otro require
+const {changaCopy}=require('./lib/changa-copy.cjs');
 const Sentry = require('@sentry/node');
 const express = require('express');
 const cors = require('cors');
@@ -699,7 +700,7 @@ app.post('/api/usuarios/registro', async (req, res) => {
 
   if(tipo==='socio') await validarEspecialidades(especialidadFinal);
   // Los Socios tienen que subir foto de DNI y foto de perfil (con el rostro visible) para poder registrarse.
-  // La foto de perfil no se muestra a ningún Cliente hasta que paga por el trabajo (evita discriminación por aspecto antes de esa instancia).
+  // La foto de perfil no se muestra a ningún Cliente hasta que paga por la Changa (evita discriminación por aspecto antes de esa instancia).
   if (tipo === 'socio') {
     if (!dni_foto || !dni_foto.data || !dni_foto.mime) return res.status(400).json({ error: 'Subí una foto de tu DNI (frente).' });
     if (!foto_perfil || !foto_perfil.data || !foto_perfil.mime) return res.status(400).json({ error: empresa?'Subí el logo de la empresa.':'Subí una foto de perfil donde se te vea la cara.' });
@@ -1066,7 +1067,7 @@ app.get('/api/pedidos', auth, async (req, res) => {
     // Admin ve todo tal cual, sin filtrar ni redactar
     if (req.usuario.tipo === 'admin') return res.json(pedidos);
 
-    // Solo la ubicación PREDETERMINADA cuenta para mostrarte trabajos cercanos
+    // Solo la ubicación PREDETERMINADA cuenta para mostrarte Changas cercanas
     const misUbs = await sb(`ubicaciones?usuario_id=eq.${req.usuario.id}&predeterminada=eq.true&select=lat,lng`);
     const origenes = misUbs.filter(u => u.lat != null && u.lng != null);
 
@@ -1153,12 +1154,12 @@ app.post('/api/pedidos',auth,async(req,res)=>{
   if(!photos.length)throw e;
   const saved=await recuperarCarga(uploads,`pedidos?id=eq.${body.id}&usuario_id=eq.${req.usuario.id}&select=id`,writeStarted,e);
   if(saved)return res.json([saved]);
-  res.status(503).json({error:'No pudimos confirmar la publicación. Revisá Mis trabajos antes de volver a enviar.'});
+  res.status(503).json({error:'No pudimos confirmar la publicación. Revisá Mis Changas antes de volver a enviar.'});
  }
 
 });
 app.patch('/api/pedidos/:id',auth,async(req,res)=>{
- if(Object.keys(req.body).length!==1||req.body.estado!=='cancelado')return res.status(403).json({error:'Usá la acción correspondiente para modificar este trabajo.'});
+ if(Object.keys(req.body).length!==1||req.body.estado!=='cancelado')return res.status(403).json({error:'Usá la acción correspondiente para modificar esta Changa.'});
  return jobAction(req,res,'cancel');
 });
 
@@ -1168,7 +1169,7 @@ app.post('/api/pedidos/:id/eliminar-admin',auth,soloAdmin,async(req,res)=>jobAct
 
 app.get('/api/pedidos/:id/ofertas-competencia',auth,async(req,res)=>{
  if(!uuid(req.params.id))return res.status(400).json({error:'Pedido inválido.'});
- try{res.json(await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id}));}catch{return res.status(403).json({error:'No podés consultar las ofertas de este trabajo.'});}
+ try{res.json(await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id}));}catch{return res.status(403).json({error:'No podés consultar las ofertas de esta Changa.'});}
 });
 
 app.get('/api/ofertas', auth, async (req, res) => {
@@ -1187,7 +1188,7 @@ app.get('/api/ofertas', auth, async (req, res) => {
       const mapa = {};
       (Array.isArray(socios) ? socios : []).forEach(s => mapa[s.id] = s);
 
-      // La foto de perfil del Socio solo se revela una vez que el Cliente pagó ese trabajo puntual — antes, ni ChamBA la muestra.
+      // La foto de perfil del Socio solo se revela una vez que el Cliente pagó esa Changa puntual — antes, ni ChamBA la muestra.
       const pedidoIds = [...new Set(ofertas.map(o => o.pedido_id).filter(Boolean))];
       const pedidosInfo = pedidoIds.length ? await sb(`pedidos?id=in.(${pedidoIds.join(',')})&select=id,estado_pago,usuario_id,profesional_id`) : [];
       const mapaPedidos = {};
@@ -1221,7 +1222,7 @@ app.post('/api/ofertas/:id/contratar',auth,async(req,res)=>{
  const price=req.body.precio_esperado;
  if(!Number.isSafeInteger(price)||price<=1000||price>100000000||req.body.acepto_aviso!==true||req.body.aviso_version!=='custodia-v2')return res.status(400).json({error:'Revisá el precio y aceptá las condiciones.'});
  if(req.body.promo_revision!==undefined&&(typeof req.body.promo_revision!=='string'||! /^[a-f0-9]{32}$/.test(req.body.promo_revision)||typeof req.body.codigo_promocional!=='string'||req.body.codigo_promocional.length>12))return res.status(400).json({error:'Revisá el beneficio antes de pagar.'});
- try{const modern=req.body.promo_revision!==undefined;res.json(await sb(modern?'rpc/chamba_accept_promo_quote':'rpc/chamba_accept_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_price:price,p_config:req.body.condiciones||{},p_code:String(crypto.randomInt(1000,10000)),...(modern?{p_promo_code:req.body.codigo_promocional,p_revision:req.body.promo_revision}:{})}));}catch(e){res.status(409).json({error:'No pudimos confirmar esta oferta. Puede haber cambiado el precio, las condiciones o el estado del trabajo. Actualizá para revisarlo.'});}
+ try{const modern=req.body.promo_revision!==undefined;res.json(await sb(modern?'rpc/chamba_accept_promo_quote':'rpc/chamba_accept_quote','POST',{p_actor:req.usuario.id,p_offer:req.params.id,p_price:price,p_config:req.body.condiciones||{},p_code:String(crypto.randomInt(1000,10000)),...(modern?{p_promo_code:req.body.codigo_promocional,p_revision:req.body.promo_revision}:{})}));}catch(e){res.status(409).json({error:'No pudimos confirmar esta oferta. Puede haber cambiado el precio, las condiciones o el estado de la Changa. Actualizá para revisarlo.'});}
 });
 app.post('/api/ofertas/:id/aceptar',auth,async(req,res)=>jobAction(req,res,'accept',req.params.id,{codigo:String(crypto.randomInt(1000,10000)),acepto_aviso:req.body.acepto_aviso===true,aviso_version:req.body.aviso_version}));
 
@@ -1246,7 +1247,7 @@ app.get('/api/pedidos/:id/fotos',auth,async(req,res)=>{
   const [p]=await sb(`pedidos?id=eq.${req.params.id}&select=usuario_id,profesional_id,fotos_paths`);
   if(!p)return res.status(404).json({error:'Pedido no encontrado.'});
   if(![p.usuario_id,p.profesional_id].includes(req.usuario.id)){
-   try{await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id});}catch{return res.status(403).json({error:'No tenés acceso a las fotos de este trabajo.'});}
+   try{await sb('rpc/chamba_competitor_offers','POST',{p_actor:req.usuario.id,p_job:req.params.id});}catch{return res.status(403).json({error:'No tenés acceso a las fotos de esta Changa.'});}
   }
   const urls=await Promise.all((p.fotos_paths||[]).map(path=>firmarUrl('identificaciones',path)));
   if(urls.some(u=>!u))return res.status(503).json({error:'No pudimos cargar las fotos.'});
@@ -1576,13 +1577,13 @@ app.post('/api/internal/push',async(req,res)=>{
 });
 app.get('/api/notificaciones',auth,async(req,res)=>{
  const rows=await sb(`notificaciones?usuario_id=eq.${req.usuario.id}&created_at=gt.${encodeURIComponent(new Date(Date.now()-48*60*60*1000).toISOString())}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at&order=created_at.desc&limit=100`);
- res.json(rows.map(({clave,...n})=>({...n,destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null})));
+ res.json(rows.map(({clave,...n})=>({...n,titulo:changaCopy(n.titulo),mensaje:changaCopy(n.mensaje),destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null})));
 });
 app.get('/api/notificaciones/:id',auth,async(req,res)=>{
  const [n]=await sb(`notificaciones?id=eq.${req.params.id}&usuario_id=eq.${req.usuario.id}&select=id,titulo,mensaje,pedido_id,reclamo_id,clave,created_at,leida_at`);
  if(!n)return res.status(404).json({error:'Notificación no disponible.'});
  const {clave,...notice}=n;
- res.json({...notice,destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null});
+ res.json({...notice,titulo:changaCopy(notice.titulo),mensaje:changaCopy(notice.mensaje),destino:n.reclamo_id?'reclamo':n.pedido_id?(String(clave).startsWith('mensaje:')?'chat':'pedido'):null});
 });
 app.post('/api/notificaciones/:id/leida',auth,async(req,res)=>{await sb(`notificaciones?id=eq.${req.params.id}&usuario_id=eq.${req.usuario.id}`,'PATCH',{leida_at:new Date().toISOString()});res.json({ok:true});});
 // pg_cron invokes this worker through pg_net. Durable queue survives Render cold starts.

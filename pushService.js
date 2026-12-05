@@ -1,4 +1,5 @@
 'use strict';
+const {changaCopy}=require('./lib/changa-copy.cjs');
 const BASE='https://exp.host/--/api/v2/push/';
 async function dispatchPush({db,fetch,accessToken}){
  const rows=await db('rpc/chamba_push_claim','POST',{});
@@ -11,7 +12,7 @@ async function dispatchPush({db,fetch,accessToken}){
  const sends=rows.filter(r=>r.estado==='pendiente'),receipts=rows.filter(r=>r.estado==='recibo');
  if(sends.length){
   let tickets;
-  try{tickets=await post('send',sends.map(r=>({to:r.token,title:r.push_titulo||'ChamBA',body:r.push_mensaje||'Tenés una nueva notificación. Abrí ChamBA para verla.',sound:'default',channelId:'chamba',data:{notificacion_id:r.notificacion_id,usuario_id:r.usuario_id}})));if(!Array.isArray(tickets)||tickets.length!==sends.length)throw Error('Invalid Expo tickets');}
+  try{tickets=await post('send',sends.map(r=>({to:r.token,title:changaCopy(r.push_titulo)||'ChamBA',body:changaCopy(r.push_mensaje)||'Tenés una nueva notificación. Abrí ChamBA para verla.',sound:'default',channelId:'chamba',data:{notificacion_id:r.notificacion_id,usuario_id:r.usuario_id}})));if(!Array.isArray(tickets)||tickets.length!==sends.length)throw Error('Invalid Expo tickets');}
   catch{for(const r of sends)await ack(r,'pendiente',null,'No se pudo confirmar el envío.');}
   if(tickets&&Array.isArray(tickets)&&tickets.length===sends.length)for(let i=0;i<sends.length;i++){
    const t=tickets[i],code=t?.details?.error;

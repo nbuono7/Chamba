@@ -12,7 +12,7 @@ test('private registry renders untrusted data as text and uses scoped document l
 test('Excel export has typed amounts, safe text, frozen headers and separate related sheets',async()=>{
  const {xlsx}=require('../lib/private-records.cjs'),Excel=require('exceljs');
  const data=await xlsx('trabajos',['id','descripcion','pagado_centavos'],[{id:'00001',descripcion:'=HYPERLINK("https://evil.invalid")',pagado_centavos:123456}]);
- const book=new Excel.Workbook();await book.xlsx.load(data);const sheet=book.getWorksheet('Trabajos');
+ const book=new Excel.Workbook();await book.xlsx.load(data);const sheet=book.getWorksheet('Changas');
  assert.equal(sheet.getCell('A2').value,'00001');assert.equal(sheet.getCell('B2').type,Excel.ValueType.String);assert.equal(sheet.getCell('B2').formula,undefined);assert.equal(sheet.getCell('C2').value,1234.56);assert.equal(sheet.getCell('C1').value,'pagado (ARS)');assert.equal(sheet.views[0].ySplit,1);assert.ok(sheet.autoFilter);
  const people=new Excel.Workbook();await people.xlsx.load(await xlsx('personas',['id','dni','ubicaciones','empresa','especialidades_detalle'],[{id:'p1',dni:'00123456',ubicaciones:[{direccion:'Calle de prueba',tipo:'residencia'}],empresa:{cuit:'00123456789',razon_social:'Empresa',documento_path:'secret'},especialidades_detalle:[{especialidad:'Gas',matricula:'00042'}]}]));
  assert.equal(people.getWorksheet('Personas').getCell('B2').value,'00123456');assert.equal(people.getWorksheet('Ubicaciones').getCell('C2').value,'Calle de prueba');assert.equal(people.getWorksheet('Especialidades').getCell('C2').value,'00042');assert.equal(people.getWorksheet('Empresas').getCell('C2').value,'00123456789');assert.ok(!JSON.stringify(people.model).includes('secret'));

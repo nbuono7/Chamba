@@ -1,4 +1,5 @@
 const fetch = (...args) => import('node-fetch').then(({ default: f }) => f(...args));
+const {changaCopy}=require('./lib/changa-copy.cjs');
 
 // Usamos Resend (gratis hasta 3000 emails/mes)
 // Si no tenés cuenta en Resend, los emails se saltean sin romper la app
@@ -60,7 +61,7 @@ async function emailNuevaTarea(nombreSocio, emailSocio, servicio, descripcion) {
   await sendEmail(emailSocio, `Nueva tarea asignada: ${servicio}`, `
     <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">
       <h2 style="color:#1D9E75">¡Tenés una nueva tarea! 🔧</h2>
-      <p>Hola <strong>${nombreSocio}</strong>, ChamBA te asignó un nuevo trabajo:</p>
+      <p>Hola <strong>${nombreSocio}</strong>, ChamBA te asignó una nueva Changa:</p>
       <div style="background:#f4f5f4;border-radius:8px;padding:16px;margin:16px 0">
         <strong>Servicio:</strong> ${servicio}<br/>
         <strong>Descripción:</strong> ${descripcion}
@@ -102,24 +103,24 @@ async function emailCodigoVerificacion(nombre, email, codigo, tipo) {
 
 // Email: nueva oferta (o contraoferta) recibida
 async function emailNuevaOferta(nombre, email, servicio, precio, esContraoferta = false) {
-  const asunto = esContraoferta ? `Nueva contraoferta para tu trabajo de ${servicio}` : `Nueva oferta para tu trabajo de ${servicio}`;
+  const asunto = esContraoferta ? `Nueva contraoferta para tu Changa de ${servicio}` : `Nueva oferta para tu Changa de ${servicio}`;
   await sendEmail(email, asunto, `
     <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">
       <h2 style="color:#E2662D">${esContraoferta ? '💬 Nueva contraoferta' : '📬 Nueva oferta recibida'}</h2>
-      <p>Hola <strong>${nombre}</strong>, tenés una ${esContraoferta ? 'contraoferta' : 'nueva oferta'} de <strong>$${Number(precio).toLocaleString('es-AR')}</strong> para tu trabajo de <strong>${servicio}</strong>.</p>
+      <p>Hola <strong>${nombre}</strong>, tenés una ${esContraoferta ? 'contraoferta' : 'nueva oferta'} de <strong>$${Number(precio).toLocaleString('es-AR')}</strong> para tu Changa de <strong>${servicio}</strong>.</p>
       <a href="https://chamba-vert.vercel.app/login" style="display:inline-block;background:#E2662D;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:16px">Ver oferta →</a>
       <p style="color:#888;font-size:12px;margin-top:24px">ChamBA — Profesionales del hogar</p>
     </div>`);
 }
 
-// Email: nuevo mensaje en el chat de un trabajo
+// Email: nuevo mensaje en el chat de una Changa
 async function emailNuevoMensaje(nombre, email, servicio, idempotencyKey) {
   await sendEmail(email, `Tenés un mensaje esperando — ${servicio}`, `
     <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">
       <h2 style="color:#E2662D">💬 Tenés un mensaje</h2>
-      <p>Hola <strong>${nombre}</strong>, tenés un mensaje del trabajo de <strong>${servicio}</strong> esperando en ChamBA.</p>
+      <p>Hola <strong>${nombre}</strong>, tenés un mensaje de la Changa de <strong>${servicio}</strong> esperando en ChamBA.</p>
       <a href="https://chamba-vert.vercel.app/login" style="display:inline-block;background:#E2662D;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:8px">Ver mensaje →</a>
-      <p style="color:#888;font-size:13px;margin-top:20px">Este es el último aviso que vas a recibir de este trabajo hasta que cambie de estado (por ejemplo, de "en proceso" a "completado") — estate atento a novedades en ChamBA.</p>
+      <p style="color:#888;font-size:13px;margin-top:20px">Este es el último aviso que vas a recibir de esta Changa hasta que cambie de estado (por ejemplo, de "en proceso" a "completado") — estate atento a novedades en ChamBA.</p>
       <p style="color:#888;font-size:12px;margin-top:16px">ChamBA — Profesionales del hogar</p>
     </div>`,idempotencyKey);
 }
@@ -153,7 +154,7 @@ async function emailNuevaDisputa(nombreAdmin, emailAdmin, servicio, motivo) {
   await sendEmail(emailAdmin, `⚠️ Nueva disputa: ${servicio}`, `
     <div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:24px">
       <h2 style="color:#B84F1F">⚠️ Se reportó un problema</h2>
-      <p>Hola ${nombreAdmin}, alguien reportó un problema en un trabajo de <strong>${servicio}</strong>.</p>
+      <p>Hola ${nombreAdmin}, alguien reportó un problema en una Changa de <strong>${servicio}</strong>.</p>
       <p><strong>Motivo:</strong> ${motivo}</p>
       <a href="https://chamba-vert.vercel.app/login" style="display:inline-block;background:#E2662D;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;margin-top:16px">Ver en el panel →</a>
       <p style="color:#888;font-size:12px;margin-top:24px">ChamBA — Profesionales del hogar</p>
@@ -167,4 +168,4 @@ const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 for(const [name,fn] of Object.entries(module.exports))module.exports[name]=(...args)=>fn(...args.map((value,index)=>index!==1 && typeof value==='string'?escapeHTML(value):value));
 
 // Event content is escaped here; the durable outbox supplies a stable provider key.
-module.exports.emailEvento=(email,title,message,id)=>sendEmail(email,title,`<h2>${escapeHTML(title)}</h2><p>${escapeHTML(message)}</p><p><a href="https://chamba-vert.vercel.app/reclamos">Abrir Reclamos y saldo</a></p>`, 'chamba-event-'+id);
+module.exports.emailEvento=(email,title,message,id)=>sendEmail(email,changaCopy(title),`<h2>${escapeHTML(changaCopy(title))}</h2><p>${escapeHTML(changaCopy(message))}</p><p><a href="https://chamba-vert.vercel.app/reclamos">Abrir Reclamos y saldo</a></p>`, 'chamba-event-'+id);

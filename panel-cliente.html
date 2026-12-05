@@ -200,7 +200,7 @@
     <a href="/" class="logo" style="text-decoration:none"><img class="brand-logo" src="/assets/brand/logo-blanco.svg" alt="ChamBA" width="1827" height="295"></a>
     <nav class="topnav">
       <button class="nav-item active" data-event-0="">Inicio</button>
-      <button class="nav-item" id="nav-mis-trabajos" data-event-1="">Mis trabajos <span id="badge-trabajos-total" class="nav-badge" style="display:none">0</span></button>
+      <button class="nav-item" id="nav-mis-trabajos" data-event-1="">Mis Changas <span id="badge-trabajos-total" class="nav-badge" style="display:none">0</span></button>
       <button class="nav-item" data-event-2="">Foro</button>
       <a class="nav-item" href="/reclamos">Reclamos</a>
       <a class="nav-item" href="/reclamos#saldo">Saldo</a>
@@ -229,7 +229,7 @@
       <div class="page-title" id="bienvenida">Bienvenido</div>
       <div class="page-sub">Panel de cliente ChamBA</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px">
-        <div class="card" style="overflow:visible;cursor:pointer" data-event-6=""><div class="card-body" style="text-align:center;padding:24px 16px"><div class="stat-icon">➕</div><div style="font-size:14px;font-weight:600;color:var(--teal-dark)">Publicar trabajo</div></div></div>
+        <div class="card" style="overflow:visible;cursor:pointer" data-event-6=""><div class="card-body" style="text-align:center;padding:24px 16px"><div class="stat-icon">➕</div><div style="font-size:14px;font-weight:600;color:var(--teal-dark)">Publicar Changa</div></div></div>
         <div class="card" style="overflow:visible;cursor:pointer" data-event-7=""><div class="card-body" style="text-align:center;padding:24px 16px"><div class="stat-icon">🔍</div><div style="font-family:'Sora',sans-serif;font-size:24px;font-weight:700" id="stat-esperando">—</div><div style="font-size:12px;color:var(--text-soft);margin-top:2px">Esperando ofertas</div></div></div>
         <div class="card" style="overflow:visible;cursor:pointer" data-event-8=""><div class="card-body" style="text-align:center;padding:24px 16px"><div class="stat-icon">💬</div><div style="font-family:'Sora',sans-serif;font-size:24px;font-weight:700" id="stat-negociacion">—</div><div style="font-size:12px;color:var(--text-soft);margin-top:2px">En negociación</div></div></div>
         <div class="card" style="overflow:visible;cursor:pointer" data-event-9=""><div class="card-body" style="text-align:center;padding:24px 16px"><div class="stat-icon">⚙️</div><div style="font-family:'Sora',sans-serif;font-size:24px;font-weight:700" id="stat-proceso">—</div><div style="font-size:12px;color:var(--text-soft);margin-top:2px">En proceso</div></div></div>
@@ -243,16 +243,16 @@
 
     <!-- NUEVO PEDIDO -->
     <div class="page" id="page-nuevo-pedido">
-      <div class="page-title">Publicar un trabajo</div>
+      <div class="page-title">Publicar una Changa</div>
       <div class="page-sub">Describí lo que necesitás y los socios capacitados te enviarán ofertas de precio.</div>
       <div class="card"><div class="card-body">
-        <div class="alert alert-success" id="pedido-ok">✅ ¡Trabajo publicado! Los socios ya pueden ver tu solicitud.</div>
+        <div class="alert alert-success" id="pedido-ok">✅ ¡Changa publicada! Los socios ya pueden ver tu solicitud.</div>
         <div class="alert alert-error" id="pedido-err"></div>
         <div class="form-group"><label for="p-servicio">Tipo de servicio</label>
           <select id="p-servicio" data-event-11=""><option value="">Elegí el servicio</option></select>
         </div>
         <div class="form-group"><label for="p-desc">Descripción del problema</label><textarea id="p-desc" rows="4" placeholder="Describí con detalle qué necesitás..."></textarea></div>
-        <div class="form-group"><label for="p-ubicacion">¿Dónde es el trabajo?</label>
+        <div class="form-group"><label for="p-ubicacion">¿Dónde es la Changa?</label>
           <select id="p-ubicacion"><option value="">Elegí una ubicación...</option></select>
           <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:4px">¿No está la dirección que buscás? Agregala en <strong>Mi perfil → Mis ubicaciones</strong>.</div>
         </div>
@@ -264,10 +264,10 @@
             <button type="button" class="chip-btn" data-urgencia="Alta" data-event-14="">🔴 Urgente</button>
           </div>
 <p class="urgency-note">Una urgencia más alta puede resultar más costosa.</p>
-          <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:6px">Si marcás "Urgente", los socios van a ver que podés necesitar el trabajo cuanto antes (y pueden llegar a cobrar un poco más por eso).</div>
+          <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:6px">Si marcás "Urgente", los socios van a ver que podés necesitar la Changa cuanto antes (y pueden llegar a cobrar un poco más por eso).</div>
         </div>
         <div class="form-group">
-          <label>¿A quién se lo ofrecés? <span class="info-tip" tabindex="0">ⓘ<span class="info-tip-text">Si elegís un favorito, el trabajo se le ofrece únicamente a esa persona — nadie más lo va a ver. Si preferís que lo vea cualquier socio disponible cerca tuyo, dejá la primera opción.</span></span></label>
+          <label>¿A quién se lo ofrecés? <span class="info-tip" tabindex="0">ⓘ<span class="info-tip-text">Si elegís un favorito, la Changa se le ofrece únicamente a esa persona — nadie más lo va a ver. Si preferís que lo vea cualquier socio disponible cerca tuyo, dejá la primera opción.</span></span></label>
           <select id="p-destinatario" data-event-15="">
             <option value="cualquiera">Cualquier socio disponible</option>
             <option value="favorito">Elegir un favorito</option>
@@ -276,13 +276,13 @@
         </div>
         <div id="ia-sugerencia" style="display:none" class="trabajo-ia"></div>
         <div style="display:flex;gap:8px;margin-bottom:16px"><button class="btn btn-ghost btn-sm" data-event-16="">🤖 Consultar precio a la IA</button></div>
-        <button class="btn btn-teal" data-event-17="">Publicar trabajo</button>
+        <button class="btn btn-teal" data-event-17="">Publicar Changa</button>
       </div></div>
     </div>
 
     <!-- MIS TRABAJOS (pestañas horizontales, sin duplicar Inicio) -->
     <div class="page" id="page-mis-trabajos">
-      <div class="page-title">Mis trabajos</div>
+      <div class="page-title">Mis Changas</div>
       <div class="page-sub">Seguí el estado de las solicitudes que publicaste. <button class="refresh-btn" data-event-18="">↻ Actualizar</button></div>
       <div class="subtabs">
         <button class="subtab active" data-tab="esperando" data-event-19="">Esperando ofertas <span class="nav-badge" id="badge-esperando" style="display:none">0</span></button>
@@ -331,19 +331,19 @@
 
       <div class="card" id="solicitar-socio-card"><div class="card-body">
         <div style="font-size:15px;font-weight:600;margin-bottom:4px">🛠️ ¿Querés ofrecer tus servicios como Socio?</div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Completá tus datos profesionales. ChamBA va a revisar tu solicitud y te va a avisar por email — recién ahí vas a poder reclamar y ofertar trabajos.</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Completá tus datos profesionales. ChamBA va a revisar tu solicitud y te va a avisar por email — recién ahí vas a poder reclamar y ofertar Changas.</div>
         <a href="/solicitar-socio" class="btn btn-teal btn-sm" style="display:inline-block;text-decoration:none">Solicitar ser Socio →</a>
       </div></div>
 
       <div class="card"><div class="card-body">
         <div style="font-size:15px;font-weight:600;margin-bottom:4px">⭐ Mis favoritos y bloqueados</div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Socios que marcaste después de calificarlos. Los bloqueados no ven tus trabajos — de forma confidencial, nunca se enteran.</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Socios que marcaste después de calificarlos. Los bloqueados no ven tus Changas — de forma confidencial, nunca se enteran.</div>
         <div id="lista-relaciones-socio" style="border-top:1px solid var(--border);padding-top:12px"></div>
       </div></div>
 
       <div class="card"><div class="card-body">
         <div style="font-size:15px;font-weight:600;margin-bottom:4px">📍 Mis ubicaciones</div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Direcciones donde solés necesitar un servicio (tu casa, la de un familiar, tu trabajo...).</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Direcciones donde solés necesitar un servicio (tu casa, la de un familiar, tu Changa...).</div>
         <div id="lista-ubicaciones" style="border-top:1px solid var(--border);padding-top:12px"></div>
       </div></div>
 
@@ -385,7 +385,7 @@
             <label for="perfil-nombre">¿Qué nombre le damos a esta dirección?</label>
             <div class="chip-selector">
               <button type="button" class="chip-btn active" data-tipo="residencia" data-event-32="">🏠 Casa</button>
-              <button type="button" class="chip-btn" data-tipo="trabajo" data-event-33="">🔧 Trabajo</button>
+              <button type="button" class="chip-btn" data-tipo="trabajo" data-event-33="">🔧 Changa</button>
               <button type="button" class="chip-btn" data-tipo="otra" data-event-34="">✏️ Otro</button>
             </div>
             <input type="text" id="ub-etiqueta-custom" placeholder="Ej: Casa de mi mamá, Oficina..." style="display:none;margin-top:8px"/>

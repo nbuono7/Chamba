@@ -183,7 +183,7 @@
       <!-- PEDIDOS -->
       <div class="page" id="page-pedidos">
         <div class="page-title">Pedidos</div>
-        <div class="page-sub">Visualizá todos los trabajos de la plataforma. El flujo lo gestionan automáticamente clientes y socios.</div>
+        <div class="page-sub">Visualizá todos las Changas de la plataforma. El flujo lo gestionan automáticamente clientes y socios.</div>
         <div class="card">
           <div class="card-header">
             <div class="filter-tabs">
@@ -266,7 +266,7 @@
         <div class="subpage" data-group="users" id="sub-users-especialidades">
           <div class="card">
             <div class="card-header"><div class="card-title">Especialidades disponibles</div></div>
-            <div style="padding:16px;font-size:13px;color:var(--text-mid)">Desactivá una especialidad si no hay suficientes socios matriculados en esa categoría — deja de aparecer para publicar trabajos y para registrarse como socio en esa área, hasta que la vuelvas a activar.</div>
+            <div style="padding:16px;font-size:13px;color:var(--text-mid)">Desactivá una especialidad si no hay suficientes socios matriculados en esa categoría — deja de aparecer para publicar Changas y para registrarse como socio en esa área, hasta que la vuelvas a activar.</div>
             <table><thead><tr><th>Especialidad</th><th>Socios matriculados</th><th>Estado</th><th></th></tr></thead><tbody id="especialidades-tbody"></tbody></table>
           </div>
         </div>
@@ -280,8 +280,8 @@
           <summary style="cursor:pointer;font-weight:600">Códigos y bonos · Simular un beneficio</summary>
           <p style="margin:16px 0">Comisión total: 18%, mínimo $1.000. Reserva prevista para el procesador: 5%. Esta calculadora no genera códigos ni acredita bonos.</p>
           <form id="promo-preview-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:end">
-            <label>Valor del trabajo ($)<input name="total" type="number" min="1001" max="100000000" step="1" value="100000" required style="display:block;width:100%;padding:12px"/></label>
-            <label>Descuento sobre el trabajo<select name="porcentaje" id="promo-porcentaje" required style="display:block;width:100%;padding:12px"></select></label>
+            <label>Valor de la Changa ($)<input name="total" type="number" min="1001" max="100000000" step="1" value="100000" required style="display:block;width:100%;padding:12px"/></label>
+            <label>Descuento sobre la Changa<select name="porcentaje" id="promo-porcentaje" required style="display:block;width:100%;padding:12px"></select></label>
             <label>Crédito del socio a simular ($)<input name="credito" type="number" min="0" max="100000000" step="1" value="0" required style="display:block;width:100%;padding:12px"/></label>
             <button type="submit" class="btn btn-primary">Calcular distribución</button>
           </form>
@@ -300,14 +300,14 @@
         </div>
         <div class="card">
           <div class="card-header"><div class="card-title">Pedidos con monto</div></div>
-          <table><thead><tr><th>Servicio</th><th>Total trabajo</th><th>Comisión registrada</th><th>Estado</th></tr></thead><tbody id="pagos-tbody"></tbody></table>
+          <table><thead><tr><th>Servicio</th><th>Tota la Changa</th><th>Comisión registrada</th><th>Estado</th></tr></thead><tbody id="pagos-tbody"></tbody></table>
         </div>
       </div>
 
       <!-- DISPUTAS -->
       <div class="page" id="page-disputas">
         <div class="page-title">Disputas</div>
-        <div class="page-sub">Reportes de problemas en trabajos, cargados por clientes o socios.</div>
+        <div class="page-sub">Reportes de problemas en Changas, cargados por clientes o socios.</div>
         <div class="card">
           <div class="card-header">
             <div class="filter-tabs">

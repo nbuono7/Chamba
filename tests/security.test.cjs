@@ -9,7 +9,7 @@ const client={id:'11111111-1111-4111-8111-111111111111',tipo:'cliente'},partner=
 function harness(responses=[],current){
  const calls=[];const storageCalls=[];let activeUser;
  const sandbox={console,Buffer,AbortSignal,mockFetch:async(...args)=>{storageCalls.push(args);return {ok:true,json:async()=>({signedURL:"/storage/v1/object/sign/test"})};},setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret'},on(){}},
- require(name){if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
+ require(name){if(name==='./lib/changa-copy.cjs')return require('../lib/changa-copy.cjs');if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
  mockSb:async(...args)=>{if(args[0].includes('&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad'))return current instanceof Error?Promise.reject(current):[current||{...activeUser,estado:'aprobado',email_verificado:true,session_version:0}];calls.push(args);const out=responses.shift();if(out instanceof Error)throw out;return out||[];}};
  const a=source.indexOf('const sb = async'),b=source.indexOf('function signToken',a);
  vm.runInNewContext((source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b)).replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);

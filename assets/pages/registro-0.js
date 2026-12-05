@@ -10,7 +10,7 @@ let timerReenvio = null;
 const RUBROS_MATRICULA_OBLIGATORIA = {
   'Gas': 'La matrícula de gasista es obligatoria por ley (Decreto 1738/92) y la otorga la distribuidora de gas de tu zona (MetroGAS, Naturgy o Camuzzi), no ENARGAS directamente.',
   'Electricidad': 'Se exige para conexiones nuevas, ampliaciones de potencia y habilitaciones comerciales. La otorga un colegio profesional o ente regulador según tu jurisdicción.',
-  'Plomería': 'Si trabajás en CABA, la otorga la Agencia Gubernamental de Control (AGC). Si además hacés trabajos de gas, necesitás la matrícula de gasista por separado.'
+  'Plomería': 'Si trabajás en CABA, la otorga la Agencia Gubernamental de Control (AGC). Si además hacés Changas de gas, necesitás la matrícula de gasista por separado.'
 };
 
 function campoPrestador(id) { return document.getElementById((esEmpresa ? 'empresa-' : '') + id); }

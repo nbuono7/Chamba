@@ -303,7 +303,7 @@ function verPedido(id) {
 }
 
 async function eliminarPedidoAdmin(id) {
-  if (!confirm('¿Eliminar este trabajo? Esta acción no afecta la reputación de ningún socio.')) return;
+  if (!confirm('¿Eliminar esta Changa? Esta acción no afecta la reputación de ningún socio.')) return;
   await api(`/api/pedidos/${id}/eliminar-admin`, 'POST');
   await cargarTodo();
   closeModal('modal-pedido');
@@ -332,7 +332,7 @@ async function verUsuario(id) {
     <div class="modal-field"><label>Experiencia</label><div class="val">${Chamba.escape(u.experiencia||'—')}</div></div>
     ${!u.empresa ? (Array.isArray(u.especialidades_detalle) ? u.especialidades_detalle.map(e=>`<div class="modal-field"><label>${Chamba.escape(e.especialidad)}</label><div class="val">${e.matricula?'Matrícula: '+Chamba.escape(e.matricula)+' · '+Chamba.escape(e.organismo):'Sin matrícula requerida en el registro'}</div></div>`).join('') : `<div class="modal-field"><label>Matrícula</label><div class="val">${Chamba.escape(u.matricula||'—')}${Chamba.escape(u.matricula_organismo?' · '+u.matricula_organismo:'')}</div></div>`) : ''}
     <div class="modal-field"><label>Reputación</label><div class="val">${Chamba.escape(u.promedio_estrellas ? u.promedio_estrellas+' ⭐ ('+(u.total_calificaciones||0)+' reviews)' : 'Sin calificaciones aún')}</div></div>
-    <div class="modal-field"><label>Trabajos completados</label><div class="val">${Chamba.escape(u.trabajos_completados||0)}</div></div>
+    <div class="modal-field"><label>Changas completadas</label><div class="val">${Chamba.escape(u.trabajos_completados||0)}</div></div>
     ` : ''}
     <div class="modal-field"><label>Ubicación</label><div class="val" id="modal-usuario-ubicacion">Cargando...</div></div>
     ${fotosHtml}

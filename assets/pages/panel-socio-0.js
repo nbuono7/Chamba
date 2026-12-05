@@ -147,7 +147,7 @@ async function cargarTodo() {
     // IDs de pedidos donde ya oferté (y no fueron rechazados/cancelados)
     const idsConOferta = new Set(misOfertas.filter(o => o.estado !== 'rechazada').map(o => o.pedido_id));
 
-    // Disponibles: trabajos nuevos de mi especialidad donde NO oferté
+    // Disponibles: Changas nuevas de mi especialidad donde NO oferté
     trabajosDisponibles = lista.filter(p => p.estado === 'nuevo' && p.usuario_id!==usuario.id && Chamba.services(usuario.especialidad).includes(p.servicio) && !idsConOferta.has(p.id));
 
     // Mis tareas (asignadas a mí)
@@ -181,9 +181,9 @@ async function cargarTodo() {
   // Preservar lo que el socio ya tipeó en el código antes de redibujar (el auto-refresh no debe borrarlo)
   const codigosEnCurso = {};
   document.querySelectorAll('[id^="cod-"], [id^="chat-in-"]').forEach(inp => { if (inp.value) codigosEnCurso[inp.id] = inp.value; });
-  document.getElementById('lista-proceso').innerHTML = Chamba.html(enProceso.map(t => renderCardProceso(t)).join('') || '<div class="empty">No tenés trabajos en proceso.</div>');
+  document.getElementById('lista-proceso').innerHTML = Chamba.html(enProceso.map(t => renderCardProceso(t)).join('') || '<div class="empty">No tenés Changas en proceso.</div>');
   Object.entries(codigosEnCurso).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
-  document.getElementById('lista-completados').innerHTML = Chamba.html(misTareas.filter(t=>t.estado==='completado').map(t=>renderCardCompletado(t)).join('') || '<div class="empty">No tenés trabajos completados aún.</div>');
+  document.getElementById('lista-completados').innerHTML = Chamba.html(misTareas.filter(t=>t.estado==='completado').map(t=>renderCardCompletado(t)).join('') || '<div class="empty">No tenés Changas completadas aún.</div>');
   renderSaldo();
   enProceso.forEach(t => cargarMensajes(t.id));
   renderCliTodo();
@@ -219,7 +219,7 @@ function renderDisponibles() {
           </div>
           <div><button type="button" class="btn btn-ghost btn-sm" data-competencia="${Chamba.escape(t.id)}">Ver precios de otras ofertas</button></div><div style="margin-top:10px"><button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){toggleForm(`${t.id}`)})}>💼 Hacer oferta</button></div>
         </div>`).join('')
-    : `<div class="empty">No hay trabajos de <strong>${Chamba.escape(usuario.especialidad||'tu especialidad')}</strong> disponibles ahora.</div>`);
+    : `<div class="empty">No hay Changas de <strong>${Chamba.escape(usuario.especialidad||'tu especialidad')}</strong> disponibles ahora.</div>`);
 }
 
 function renderMisOfertas() {
@@ -232,7 +232,7 @@ function renderMisOfertas() {
     return `<div data-pedido="${Chamba.escape(o.pedido_id)}" class="trabajo-card ${pedido?.es_favorito ? 'favorito' : ''}" style="position:relative">
       ${cancelado ? `<div class="wasted-overlay"><div class="wasted-text">CANCELADO</div><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){eliminarOferta(`${o.id}`)})}>Eliminar</button></div>` : ''}
       <div class="trabajo-header">
-        <div class="trabajo-servicio">${Chamba.escape(pedido ? pedido.servicio : 'Trabajo')}</div>
+        <div class="trabajo-servicio">${Chamba.escape(pedido ? pedido.servicio : 'Changa')}</div>
         ${o.estado==='negociando' ? '<span class="badge badge-amber">Negociando</span>' : '<span class="badge badge-gray">Pendiente</span>'}
       </div>
       <div class="trabajo-desc">${Chamba.escape(pedido ? pedido.descripcion||'' : '')}</div>
@@ -245,7 +245,7 @@ function renderMisOfertas() {
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-teal btn-sm" ${Chamba.bind("click",function(event){aceptarContraoferta(`${o.id}`)})}>✅ Aceptar ${Chamba.escape(fmt(o.precio_ofertado))}</button>
             <button class="btn btn-ghost btn-sm" ${Chamba.bind("click",function(event){toggleNegSocio(`neg-${o.id}`)})}>💬 Contraofertar</button>
-            <button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){rechazarTrabajo(`${o.id}`)})}>❌ Rechazar trabajo</button>
+            <button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){rechazarTrabajo(`${o.id}`)})}>❌ Rechazar Changa</button>
           </div>
           <div id="neg-${Chamba.escape(o.id)}" style="display:none" class="neg-precio-input">
             <input type="number" id="neg-val-${Chamba.escape(o.id)}" placeholder="Tu nuevo precio..."/>
@@ -253,7 +253,7 @@ function renderMisOfertas() {
           </div>
         </div>` : ''}
       ${esperandoCliente ? `<div style="font-size:13px;color:var(--text-soft);margin-top:8px">⏳ Esperando respuesta del cliente...</div>` : ''}
-      ${o.estado==='pendiente' ? `<div style="margin-top:10px"><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){rechazarTrabajo(`${o.id}`)})}>❌ Rechazar trabajo</button></div>` : ''}
+      ${o.estado==='pendiente' ? `<div style="margin-top:10px"><button class="btn btn-red btn-sm" ${Chamba.bind("click",function(event){rechazarTrabajo(`${o.id}`)})}>❌ Rechazar Changa</button></div>` : ''}
     </div>`;
   }).join('') : '<div class="empty">No enviaste ofertas aún.</div>');
 }
@@ -265,7 +265,7 @@ function renderCardProceso(t) {
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
     ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
     <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:14px">
-      <div><div style="font-size:12px;color:var(--teal-dark)">Importe neto del trabajo</div><div style="font-size:22px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(t.precio_socio))}</div></div>
+      <div><div style="font-size:12px;color:var(--teal-dark)">Importe neto de la Changa</div><div style="font-size:22px;font-weight:700;color:var(--teal-dark)">${Chamba.escape(fmt(t.precio_socio))}</div></div>
       <div><div style="font-size:12px;color:var(--teal-dark)">Comisión ChamBA</div><div style="font-size:15px;font-weight:600;color:var(--teal-dark)">${Chamba.escape(fmt(t.comision))}</div></div>
     </div>
     <div style="background:#fff;border:2px solid var(--teal);border-radius:12px;padding:18px;text-align:center">
@@ -279,7 +279,7 @@ function renderCardProceso(t) {
       <button class="btn btn-teal" ${Chamba.bind("click",function(event){verificarCodigo(`${t.id}`)})}>Confirmar código</button>
       <div id="cod-err-${Chamba.escape(t.id)}" style="color:var(--red);font-size:13px;margin-top:8px;display:none"></div>
     </div>
-    <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Pedile el código al cliente solo cuando hayas <strong>terminado el trabajo</strong>. Tenés 4 intentos para ingresarlo correctamente.</div>
+    <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Pedile el código al cliente solo cuando hayas <strong>terminado la Changa</strong>. Tenés 4 intentos para ingresarlo correctamente.</div>
     <div style="margin-top:14px">
       <div style="font-size:13px;font-weight:600;margin-bottom:6px;color:var(--teal-dark)">💬 Chat con el cliente</div>
       <div class="chat-box">
@@ -300,7 +300,7 @@ function renderCardCompletado(t) {
     <div class="trabajo-desc">${Chamba.escape(t.descripcion||'')}</div>
     <button type="button" class="btn btn-ghost btn-sm" data-fotos="${Chamba.escape(t.id)}">Ver fotos</button>
     ${t.estado === 'completado' ? `<button type="button" class="btn btn-ghost btn-sm" data-historial="${Chamba.escape(t.id)}">Leer conversación</button>` : ''}
-    <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Importe neto del trabajo: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
+    <div style="font-size:14px;font-weight:500;color:var(--teal-dark)">Importe neto de la Changa: ${Chamba.escape(fmt(t.precio_socio))} · ${Chamba.escape(fmtDate(t.created_at))}</div>
     ${renderBloqueDisputa(t.id)}
   </div>`;
 }
@@ -329,7 +329,7 @@ async function aceptarContraoferta(ofertaId) {
     if (r.error) return showInfo('❌','Error',r.error);
     await cargarTodo();
     irATrabajos('ofertas');
-    showInfo('✅','Precio acordado','El cliente debe confirmar el trabajo para habilitar el chat.');
+    showInfo('✅','Precio acordado','El cliente debe confirmar la Changa para habilitar el chat.');
   });
 }
 
@@ -342,7 +342,7 @@ async function enviarContraofertaSocio(ofertaId) {
 }
 
 async function rechazarTrabajo(ofertaId) {
-  showConfirm('⚠️','¿Rechazar trabajo?','Tu reputación bajará 0.2 puntos por rechazar este trabajo.', async () => {
+  showConfirm('⚠️','¿Rechazar Changa?','Tu reputación bajará 0.2 puntos por rechazar esta Changa.', async () => {
     const r = await api('/api/ofertas/' + ofertaId + '/rechazar', 'POST');
     if (r.error) return showInfo('❌','Error',r.error);
     await cargarTodo();
@@ -350,7 +350,7 @@ async function rechazarTrabajo(ofertaId) {
 }
 
 async function eliminarOferta(ofertaId) {
-  showConfirm('🗑️','¿Eliminar de tu vista?','El trabajo cancelado desaparecerá de tu lista.', async () => {
+  showConfirm('🗑️','¿Eliminar de tu vista?','La Changa cancelado desaparecerá de tu lista.', async () => {
     misOfertas = misOfertas.filter(o => o.id !== ofertaId);
     renderMisOfertas();
   }, 'Sí, eliminar');
@@ -407,14 +407,14 @@ function renderActividadReciente() {
     return;
   }
   const eventosTrabajo = misTareas.map(t => {
-    if (t.estado === 'completado') return { icon: '✅', texto: `Completaste el trabajo de <strong>${Chamba.escape(t.servicio)}</strong> — consultá el estado del saldo en Reclamos y saldo`, fecha: t.created_at };
-    if (t.estado === 'en_proceso') return { icon: '⚙️', texto: `Estás realizando el trabajo de <strong>${Chamba.escape(t.servicio)}</strong> — cobrarás ${Chamba.escape(fmt(t.precio_socio))}`, fecha: t.created_at };
-    return { icon: '📤', texto: `Ofertaste en un trabajo de <strong>${Chamba.escape(t.servicio)}</strong>`, fecha: t.created_at };
+    if (t.estado === 'completado') return { icon: '✅', texto: `Completaste la Changa de <strong>${Chamba.escape(t.servicio)}</strong> — consultá el estado del saldo en Reclamos y saldo`, fecha: t.created_at };
+    if (t.estado === 'en_proceso') return { icon: '⚙️', texto: `Estás realizando la Changa de <strong>${Chamba.escape(t.servicio)}</strong> — cobrarás ${Chamba.escape(fmt(t.precio_socio))}`, fecha: t.created_at };
+    return { icon: '📤', texto: `Ofertaste en una Changa de <strong>${Chamba.escape(t.servicio)}</strong>`, fecha: t.created_at };
   });
   const eventosServicio = misPedidosCliente.map(p => {
     const ofertasPedido = (todasOfertasCliente[p.id] || []).filter(o => o.estado !== 'rechazada');
     if (p.estado === 'cancelado') return { icon: '🗑️', texto: `Cancelaste tu solicitud de <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
-    if (p.estado === 'completado') return { icon: '✅', texto: `Completaste el trabajo de <strong>${Chamba.escape(p.servicio)}</strong>${Chamba.escape(p.calificado ? '' : ' — todavía no lo calificaste')}`, fecha: p.created_at };
+    if (p.estado === 'completado') return { icon: '✅', texto: `Completaste la Changa de <strong>${Chamba.escape(p.servicio)}</strong>${Chamba.escape(p.calificado ? '' : ' — todavía no lo calificaste')}`, fecha: p.created_at };
     if (p.estado === 'en_proceso') return { icon: '⚙️', texto: `<strong>${Chamba.escape(p.servicio)}</strong> está en proceso — pagaste ${Chamba.escape(fmt(p.precio_cliente))}`, fecha: p.created_at };
     if (ofertasPedido.length) return { icon: '💬', texto: `Recibiste ${Chamba.escape(ofertasPedido.length)} oferta${Chamba.escape(ofertasPedido.length!==1?'s':'')} para <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
     return { icon: '🔍', texto: `Publicaste un pedido de <strong>${Chamba.escape(p.servicio)}</strong>`, fecha: p.created_at };
@@ -441,15 +441,15 @@ function renderCliTodo() {
   badgeServTotal.textContent = negociacion.length;
   badgeServTotal.style.display = negociacion.length > 0 ? 'inline-flex' : 'none';
 
-  document.getElementById('lista-cli-esperando').innerHTML = Chamba.html([...esperando, ...cancelados].map(p => renderCardCliEsperando(p)).join('') || '<div class="empty">No tenés trabajos esperando ofertas.</div>');
-  document.getElementById('lista-cli-negociacion').innerHTML = Chamba.html(negociacion.map(p => renderCardCliNegociacion(p)).join('') || '<div class="empty">No tenés trabajos en negociación.</div>');
+  document.getElementById('lista-cli-esperando').innerHTML = Chamba.html([...esperando, ...cancelados].map(p => renderCardCliEsperando(p)).join('') || '<div class="empty">No tenés Changas esperando ofertas.</div>');
+  document.getElementById('lista-cli-negociacion').innerHTML = Chamba.html(negociacion.map(p => renderCardCliNegociacion(p)).join('') || '<div class="empty">No tenés Changas en negociación.</div>');
 
   const chatsEnCurso = {};
   document.querySelectorAll('[id^="chat-in-"]').forEach(inp => { if (inp.value) chatsEnCurso[inp.id] = inp.value; });
-  document.getElementById('lista-cli-proceso').innerHTML = Chamba.html(proceso.map(p => renderCardCliProceso(p)).join('') || '<div class="empty">No tenés trabajos en proceso.</div>');
+  document.getElementById('lista-cli-proceso').innerHTML = Chamba.html(proceso.map(p => renderCardCliProceso(p)).join('') || '<div class="empty">No tenés Changas en proceso.</div>');
   Object.entries(chatsEnCurso).forEach(([id, val]) => { const el = document.getElementById(id); if (el) el.value = val; });
 
-  document.getElementById('lista-cli-completados').innerHTML = Chamba.html(completados.map(p => renderCardCliCompletado(p)).join('') || '<div class="empty">No tenés trabajos completados aún.</div>');
+  document.getElementById('lista-cli-completados').innerHTML = Chamba.html(completados.map(p => renderCardCliCompletado(p)).join('') || '<div class="empty">No tenés Changas completadas aún.</div>');
   proceso.forEach(p => cargarMensajes(p.id));
 }
 
@@ -483,7 +483,7 @@ function renderCardCliNegociacion(p) {
         <div class="oferta-card ${Chamba.escape(i===0?'mejor':'')}">
           ${i===0 ? '<div style="font-size:11px;font-weight:600;color:var(--teal);margin-bottom:6px">⭐ MEJOR OFERTA</div>' : ''}
           <div class="oferta-header">
-            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} trabajos</div></div>
+            <div><div class="oferta-socio">${Chamba.escape(o.socio_nombre)}</div><div class="oferta-rep">${starsHtml(o.rep_promedio)} · ${Chamba.escape(o.trabajos_completados||0)} Changas</div></div>
             <div class="oferta-precio">${Chamba.escape(fmt(o.precio_ofertado))}</div>
           </div>
           ${o.ultima_oferta_de==='cliente' ? `<div style="font-size:12px;color:var(--amber);font-weight:500;margin-top:4px">⏳ Esperando respuesta del socio a tu contraoferta</div>` : ''}
@@ -523,7 +523,7 @@ function renderCardCliProceso(p) {
         <div style="font-size:13px;font-weight:600;color:var(--teal-dark);margin-bottom:6px">🔐 Tu código de verificación</div>
         <div class="codigo-num">${Chamba.escape(p.codigo_verificacion)}</div>
       </div>
-      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado el trabajo</strong>. El código inicia las 48 horas para reclamar antes de liberar el pago.</div>` : ''}
+      <div class="codigo-advertencia">⚠️ <strong>Importante:</strong> Entregá este código al socio únicamente cuando haya <strong>terminado la Changa</strong>. El código inicia las 48 horas para reclamar antes de liberar el pago.</div>` : ''}
     ${p.codigo_usado ? '<div style="background:var(--teal);color:#fff;border-radius:8px;padding:10px 14px;font-size:14px;font-weight:500;margin:10px 0">✅ Código verificado — consultá el estado del dinero en Reclamos y saldo</div>' : ''}
     <div style="margin-top:14px">
       <div style="font-size:13px;font-weight:600;margin-bottom:6px">💬 Chat con el socio</div>
@@ -574,17 +574,17 @@ async function enviarContraofertaCliente(ofertaId) {
 }
 
 async function buscarOtroSocioCliente(pedidoId) {
-  showConfirm('🔄', '¿Buscar otro socio?', 'Se cancelarán todas las ofertas actuales y el trabajo volverá a estar disponible para otros socios.',
+  showConfirm('🔄', '¿Buscar otro socio?', 'Se cancelarán todas las ofertas actuales y la Changa volverá a estar disponible para otros socios.',
     async () => { await api('/api/pedidos/' + pedidoId + '/buscar-otro-socio', 'POST'); await cargarTodo(); });
 }
 
 async function cancelarPedidoCliente(pedidoId) {
-  showConfirm('🗑️', '¿Eliminar solicitud?', 'Los socios que ofertaron verán que el trabajo fue cancelado.',
+  showConfirm('🗑️', '¿Eliminar solicitud?', 'Los socios que ofertaron verán que la Changa fue cancelado.',
     async () => { await api('/api/pedidos/' + pedidoId, 'PATCH', { estado: 'cancelado' }); await cargarTodo(); }, 'Sí, eliminar');
 }
 
 async function eliminarPedidoCliente(pedidoId) {
-  showConfirm('🗑️', '¿Eliminar de tu vista?', 'El trabajo cancelado desaparecerá de tu lista.',
+  showConfirm('🗑️', '¿Eliminar de tu vista?', 'La Changa cancelado desaparecerá de tu lista.',
     async () => { await api('/api/pedidos/' + pedidoId, 'DELETE'); await cargarTodo(); }, 'Sí, eliminar');
 }
 
@@ -666,10 +666,10 @@ async function publicarTrabajoCliente() {
   document.getElementById('cli-pedido-ok').style.display = 'none';
   document.getElementById('cli-pedido-err').style.display = 'none';
   if (!servicio || !descripcion) { const e=document.getElementById('cli-pedido-err'); e.textContent='Completá todos los campos.'; e.style.display='block'; return; }
-  if (!ubicacion_id) { const e=document.getElementById('cli-pedido-err'); e.textContent='Elegí dónde es el trabajo.'; e.style.display='block'; return; }
+  if (!ubicacion_id) { const e=document.getElementById('cli-pedido-err'); e.textContent='Elegí dónde es la Changa.'; e.style.display='block'; return; }
   const ubicacion = misUbicaciones.find(u => u.id === ubicacion_id);
-  showConfirm('📍', 'Confirmá la zona del trabajo',
-    `Estás por solicitar un trabajo de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}). Los socios cercanos a esa zona van a ver tu pedido primero. ¿Confirmás?`,
+  showConfirm('📍', 'Confirmá la zona de la Changa',
+    `Estás por solicitar una Changa de ${servicio} en la zona "${ubicacion?.etiqueta}" (${ubicacion?.direccion}). Los socios cercanos a esa zona van a ver tu pedido primero. ¿Confirmás?`,
     () => confirmarPublicarTrabajoCliente(servicio, descripcion, ubicacion_id), '✅ Sí, publicar');
 }
 
@@ -704,7 +704,7 @@ function renderPerfil() {
     <div><div class="perfil-label">DNI</div><div class="perfil-val">${Chamba.escape(usuario.dni||'—')}</div></div>
     <div><div class="perfil-label">Matrícula</div><div class="perfil-val">${Chamba.escape(usuario.matricula||'—')}</div></div>
     <div><div class="perfil-label">Reputación</div><div class="perfil-val">${Chamba.escape(usuario.promedio_estrellas ? usuario.promedio_estrellas+' ⭐ ('+(usuario.total_calificaciones||0)+' reviews)' : 'Sin calificaciones aún')}</div></div>
-    <div><div class="perfil-label">Trabajos completados</div><div class="perfil-val">${Chamba.escape(usuario.trabajos_completados||0)}</div></div>
+    <div><div class="perfil-label">Changas completadas</div><div class="perfil-val">${Chamba.escape(usuario.trabajos_completados||0)}</div></div>
     <div><div class="perfil-label">Estado</div><div class="perfil-val">${Chamba.escape(usuario.estado==='aprobado'?'✅ Aprobado':'⏳ Pendiente')}</div></div>`);
   const usuarioActualEl = document.getElementById('usuario-actual');
   if (usuarioActualEl) usuarioActualEl.textContent = '@' + (usuario.nombre_usuario || '—');
@@ -959,7 +959,7 @@ async function guardarUbicacionFinal() {
   }
   if (r.error) return showInfo('❌', 'Error', r.error);
   resetFormularioUbicacion();
-  showInfo('✅', ubEditandoId ? 'Ubicación actualizada' : 'Ubicación agregada', 'Ya la vamos a tener en cuenta para mostrarte trabajos cercanos.');
+  showInfo('✅', ubEditandoId ? 'Ubicación actualizada' : 'Ubicación agregada', 'Ya la vamos a tener en cuenta para mostrarte Changas cercanas.');
   cargarUbicaciones();
 }
 
@@ -990,7 +990,7 @@ async function marcarPredeterminada(id) {
 }
 
 async function eliminarUbicacion(id) {
-  showConfirm('🗑️', '¿Eliminar ubicación?', 'No la vamos a tener más en cuenta para mostrarte trabajos cercanos.', async () => {
+  showConfirm('🗑️', '¿Eliminar ubicación?', 'No la vamos a tener más en cuenta para mostrarte Changas cercanas.', async () => {
     const r = await api(`/api/ubicaciones/${id}`, 'DELETE');
     if (r.error) return showInfo('❌', 'Error', r.error);
     cargarUbicaciones();

@@ -213,7 +213,7 @@
     <a href="/" class="logo" style="text-decoration:none"><img class="brand-logo" src="/assets/brand/logo-blanco.svg" alt="ChamBA" width="1827" height="295"></a>
     <nav class="topnav">
       <button class="nav-item active" data-event-1="">Inicio</button>
-      <button class="nav-item" id="nav-trabajos" data-event-2="">Trabajos <span id="badge-trabajos-total" class="nav-badge" style="display:none">0</span></button>
+      <button class="nav-item" id="nav-trabajos" data-event-2="">Changas <span id="badge-trabajos-total" class="nav-badge" style="display:none">0</span></button>
       <button class="nav-item" id="nav-servicio" data-event-3="">Necesito un servicio <span id="badge-servicio-total" class="nav-badge" style="display:none">0</span></button>
       <button class="nav-item" data-event-4="">Mi saldo</button>
       <button class="nav-item" data-event-5="">Foro</button>
@@ -266,8 +266,8 @@
 
     <!-- TRABAJOS (rol: socio que ofrece servicios) -->
     <div class="page" id="page-trabajos">
-      <div class="page-title">Trabajos</div>
-      <div class="page-sub">Ofertá en trabajos de tu especialidad y seguí los que ganaste. <button class="refresh-btn" data-event-13="">↻ Actualizar</button></div>
+      <div class="page-title">Changas</div>
+      <div class="page-sub">Ofertá en Changas de tu especialidad y seguí los que ganaste. <button class="refresh-btn" data-event-13="">↻ Actualizar</button></div>
       <div class="subtabs">
         <button class="subtab active" data-group="trab" data-tab="disponibles" data-event-14="">Disponibles <span class="nav-badge" id="badge-disponibles" style="display:none">0</span></button>
         <button class="subtab" data-group="trab" data-tab="ofertas" data-event-15="">Mis ofertas <span class="nav-badge" id="badge-ofertas" style="display:none">0</span></button>
@@ -275,7 +275,7 @@
         <button class="subtab" data-group="trab" data-tab="completados" data-event-17="">Completados</button>
       </div>
       <div class="subpage active" data-group="trab" id="sub-trab-disponibles">
-        <div style="font-size:13px;color:var(--text-mid);margin-bottom:14px">Solo ves trabajos de tu especialidad: <strong id="mi-especialidad"></strong>.</div>
+        <div style="font-size:13px;color:var(--text-mid);margin-bottom:14px">Solo ves Changas de tu especialidad: <strong id="mi-especialidad"></strong>.</div>
         <div id="lista-disponibles"><div class="empty">Cargando...</div></div>
       </div>
       <div class="subpage" data-group="trab" id="sub-trab-ofertas"><div id="lista-mis-ofertas"><div class="empty">Cargando...</div></div></div>
@@ -286,9 +286,9 @@
     <!-- NECESITO UN SERVICIO (rol: socio que pide un servicio) -->
     <div class="page" id="page-necesito-servicio">
       <div class="page-title">Necesito un servicio</div>
-      <div class="page-sub">Publicá un trabajo y recibí ofertas de otros socios. <button class="refresh-btn" data-event-18="">↻ Actualizar</button></div>
+      <div class="page-sub">Publicá una Changa y recibí ofertas de otros socios. <button class="refresh-btn" data-event-18="">↻ Actualizar</button></div>
       <div class="subtabs">
-        <button class="subtab active" data-group="serv" data-tab="publicar" data-event-19="">➕ Publicar trabajo</button>
+        <button class="subtab active" data-group="serv" data-tab="publicar" data-event-19="">➕ Publicar Changa</button>
         <button class="subtab" data-group="serv" data-tab="esperando" data-event-20="">Esperando ofertas <span class="nav-badge" id="badge-cli-esperando" style="display:none">0</span></button>
         <button class="subtab" data-group="serv" data-tab="negociacion" data-event-21="">En negociación <span class="nav-badge" id="badge-cli-negociacion" style="display:none">0</span></button>
         <button class="subtab" data-group="serv" data-tab="proceso" data-event-22="">En proceso <span class="nav-badge" id="badge-cli-proceso" style="display:none">0</span></button>
@@ -296,13 +296,13 @@
       </div>
       <div class="subpage active" data-group="serv" id="sub-serv-publicar">
         <div class="card"><div class="card-body">
-          <div class="alert alert-success" id="cli-pedido-ok">✅ ¡Trabajo publicado! Los socios ya pueden ver tu solicitud.</div>
+          <div class="alert alert-success" id="cli-pedido-ok">✅ ¡Changa publicada! Los socios ya pueden ver tu solicitud.</div>
           <div class="alert alert-error" id="cli-pedido-err"></div>
           <div class="form-group"><label for="cli-p-servicio">Tipo de servicio</label>
             <select id="cli-p-servicio"><option value="">Elegí el servicio</option></select>
           </div>
           <div class="form-group"><label for="cli-p-desc">Descripción del problema</label><textarea id="cli-p-desc" rows="4" placeholder="Describí con detalle qué necesitás..."></textarea></div>
-          <div class="form-group"><label for="cli-p-ubicacion">¿Dónde es el trabajo?</label>
+          <div class="form-group"><label for="cli-p-ubicacion">¿Dónde es la Changa?</label>
             <select id="cli-p-ubicacion"><option value="">Elegí una ubicación...</option></select>
             <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:4px">¿No está la dirección que buscás? Agregala en <strong>Mi perfil → Mis ubicaciones</strong>.</div>
           </div>
@@ -314,11 +314,11 @@
               <button type="button" class="chip-btn" data-urgencia="Alta" data-event-26="">🔴 Urgente</button>
             </div>
 <p class="urgency-note">Una urgencia más alta puede resultar más costosa.</p>
-            <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:6px">Si marcás "Urgente", los socios van a ver que podés necesitar el trabajo cuanto antes (y pueden llegar a cobrar un poco más por eso).</div>
+            <div class="hint" style="font-size:12px;color:var(--text-soft);margin-top:6px">Si marcás "Urgente", los socios van a ver que podés necesitar la Changa cuanto antes (y pueden llegar a cobrar un poco más por eso).</div>
           </div>
           <div id="cli-ia-sugerencia" style="display:none" class="trabajo-ia"></div>
           <div style="display:flex;gap:8px;margin-bottom:16px"><button class="btn btn-ghost btn-sm" data-event-27="">🤖 Consultar precio a la IA</button></div>
-          <button class="btn btn-teal" data-event-28="">Publicar trabajo</button>
+          <button class="btn btn-teal" data-event-28="">Publicar Changa</button>
         </div></div>
       </div>
       <div class="subpage" data-group="serv" id="sub-serv-esperando"><div id="lista-cli-esperando"><div class="empty">Cargando...</div></div></div>
@@ -387,7 +387,7 @@
         <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">¿No tenés matrícula? Subí <strong>estos dos comprobantes, ambos obligatorios</strong>, para demostrar que trabajás de esto:</div>
 
         <div style="font-size:14px;font-weight:600;margin-bottom:4px">1️⃣ Últimas 3 facturas a clientes</div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:6px">Los últimos 3 trabajos que le facturaste a un cliente.</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:6px">Los últimos 3 Changas que le facturaste a un cliente.</div>
         <div style="font-size:12px;color:var(--amber);margin-bottom:8px">⚠️ Podés subir 1 solo PDF con las 3 facturas juntas, o hasta 4 archivos separados (por si necesitás una imagen extra de algún comprobante). Que se vean claros y completos.</div>
         <div class="form-group">
           <label for="verif-facturas">Facturas a clientes (hasta 4 archivos, máximo 8MB cada uno)</label>
@@ -411,7 +411,7 @@
 
       <div class="card" style="margin-top:16px"><div class="card-body">
         <div style="font-size:15px;font-weight:600;margin-bottom:4px">📍 Mis ubicaciones</div>
-        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Solo tu ubicación <strong>predeterminada</strong> se usa para mostrarte trabajos cercanos. Si querés recibir trabajos de otra zona, marcá esa ubicación como predeterminada.</div>
+        <div style="font-size:13px;color:var(--text-soft);margin-bottom:14px">Solo tu ubicación <strong>predeterminada</strong> se usa para mostrarte Changas cercanas. Si querés recibir Changas de otra zona, marcá esa ubicación como predeterminada.</div>
         <div id="lista-ubicaciones" style="margin-bottom:16px;border-top:1px solid var(--border);padding-top:10px"></div>
       </div></div>
 
