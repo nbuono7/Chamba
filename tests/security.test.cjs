@@ -9,7 +9,7 @@ const client={id:'11111111-1111-4111-8111-111111111111',tipo:'cliente'},partner=
 function harness(responses=[],current){
  const calls=[];const storageCalls=[];let activeUser;
  const sandbox={console,Buffer,AbortSignal,mockFetch:async(...args)=>{storageCalls.push(args);return {ok:true,json:async()=>({signedURL:"/storage/v1/object/sign/test"})};},setInterval(){},setTimeout,clearTimeout,module:{exports:{}},process:{env:{JWT_SECRET:'test-secret'},on(){}},
- require(name){if(name==='./lib/changa-copy.cjs')return require('../lib/changa-copy.cjs');if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
+ require(name){if(name==='./lib/email-preferences.cjs')return require('../lib/email-preferences.cjs');if(name==='./lib/changa-copy.cjs')return require('../lib/changa-copy.cjs');if(name==='./lib/private-records.cjs')return require('../lib/private-records.cjs');if(name==='./instrument')return {};if(name==='@sentry/node')return {setupExpressErrorHandler(){}};if(name==='./emailService')return new Proxy({},{get:()=>async()=>{}});return require(name);},
  mockSb:async(...args)=>{if(args[0].includes('&select=id,tipo,email,nombre,estado,email_verificado,session_version,especialidad'))return current instanceof Error?Promise.reject(current):[current||{...activeUser,estado:'aprobado',email_verificado:true,session_version:0}];calls.push(args);const out=responses.shift();if(out instanceof Error)throw out;return out||[];}};
  const a=source.indexOf('const sb = async'),b=source.indexOf('function signToken',a);
  vm.runInNewContext((source.slice(0,a)+'const sb=mockSb;\n'+source.slice(b)).replace(/^const fetch = async .*$/m,'const fetch=mockFetch;'),sandbox);
@@ -313,4 +313,15 @@ test('message acknowledgements only update own notices for received messages in 
 test('notification detail is owner scoped and provides structured navigation without private key',async()=>{
  const h=harness([[{id:job,clave:'mensaje:internal',pedido_id:job,titulo:'Aviso'}]]);const r=await h.request('get','/api/notificaciones/'+job,client);assert.equal(r.status,200);assert.equal(r.body.destino,'chat');assert.equal(r.body.clave,undefined);assert.ok(h.calls[0][0].includes('usuario_id=eq.'+client.id));
  const absent=harness([[]]);assert.equal((await absent.request('get','/api/notificaciones/'+job,stranger)).status,404);
+});
+test('marketing unsubscribe GET is read-only and signed POST updates only marketing',async()=>{
+ const email='test@example.invalid';const signature=require('../lib/email-preferences.cjs').signature(client.id,email,'test-secret');const url='/api/correos/baja?usuario='+client.id+'&token='+signature;
+ const read=harness([[{email}]]);assert.equal((await read.request('get',url)).status,200);assert.equal(read.calls.length,1);
+ const write=harness([[{email}],[]]);assert.equal((await write.request('post',url)).status,200);assert.equal(write.calls[1][2].promociones,false);assert.equal(write.calls[1][2].usuario_id,client.id);assert.match(write.calls[1][3].Prefer,/merge-duplicates/);
+ const invalid=harness([[{email}]]);assert.equal((await invalid.request('post',url+'bad')).status,400);assert.equal(invalid.calls.length,1);
+});
+test('email preferences require login and reject non-booleans',async()=>{
+ assert.equal((await harness().request('get','/api/preferencias/correos')).status,401);
+ assert.equal((await harness().request('post','/api/preferencias/correos',client,{promociones:'true'})).status,400);
+ const h=harness([[]]);assert.equal((await h.request('get','/api/preferencias/correos',client)).body.promociones,false);
 });

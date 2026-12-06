@@ -126,10 +126,10 @@ function soloAdmin(req, res, next) {
 }
 
 const sbH = { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY, 'Authorization': `Bearer ${SUPABASE_KEY}` };
-const sb = async (path, method='GET', body=null) => {
+const sb = async (path, method='GET', body=null, extraHeaders={}) => {
  try {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    method, headers: body ? { ...sbH, 'Prefer': 'return=representation' } : sbH,
+    method, headers: body ? { ...sbH, 'Prefer': 'return=representation', ...extraHeaders } : sbH,
     body: body ? JSON.stringify(body) : null
   });
   const data = r.status===204 ? [] : await r.json();
@@ -435,6 +435,35 @@ app.get('/', (req, res) => res.json({ status: 'Chamba API ✅' }));
 app.get('/health',async(req,res)=>{await sb('especialidades?select=id&limit=1');res.json({ok:true});});
 // Campaign identity, audience, lifecycle and redemption remain authoritative in PostgreSQL.
 require('./lib/private-records.cjs').mount(app,{auth,sb,sbAll,sign:firmarUrl,limited});
+
+const emailPrefs=require('./lib/email-preferences.cjs');
+app.get('/api/preferencias/correos',auth,async(req,res)=>{
+ const [p]=await sb(`preferencias_correo?usuario_id=eq.${req.usuario.id}&select=promociones`);res.json({promociones:p?.promociones===true});
+});
+async function saveEmailPreference(id,enabled){
+ await sb('preferencias_correo?on_conflict=usuario_id','POST',{usuario_id:id,promociones:enabled,actualizado_at:new Date().toISOString()},{Prefer:'resolution=merge-duplicates,return=representation'});
+}
+app.post('/api/preferencias/correos',auth,async(req,res)=>{
+ if(typeof req.body.promociones!=='boolean')return res.status(400).json({error:'Preferencia inválida.'});
+ await saveEmailPreference(req.usuario.id,req.body.promociones);res.json({promociones:req.body.promociones});
+});
+async function unsubscribeUser(req){
+ const id=req.query.usuario;if(!uuid(id))return null;
+ const [u]=await sb(`usuarios?id=eq.${id}&select=email`);
+ return u&&emailPrefs.valid(id,u.email,req.query.token,process.env.JWT_SECRET)?id:null;
+}
+app.get('/api/correos/baja',async(req,res)=>{
+ if(!await unsubscribeUser(req))return res.status(400).send('Enlace inválido. Podés cambiar esta preferencia desde tu perfil en ChamBA.');
+ res.set('Referrer-Policy','no-referrer');res.set('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'");
+ res.type('html').send('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Correos de ChamBA</title><body style="font-family:Arial;max-width:540px;margin:60px auto;padding:24px"><h1>Dejar de recibir promociones</h1><p>Seguirás recibiendo códigos de acceso y avisos necesarios de tus operaciones.</p><form method="post"><button type="submit" style="padding:14px">Confirmar baja de promociones</button></form></body></html>');
+});
+app.post('/api/correos/baja',async(req,res)=>{
+ const id=await unsubscribeUser(req);if(!id)return res.status(400).send('Enlace inválido.');
+ await saveEmailPreference(id,false);res.set('Referrer-Policy','no-referrer');res.type('html').send('<!doctype html><html lang="es"><meta charset="utf-8"><title>Baja confirmada</title><h1>Ya no recibirás promociones por correo</h1><p>Tus códigos de acceso y avisos necesarios siguen habilitados. Podés volver a activar las promociones desde tu perfil.</p></html>');
+});
+app.post('/api/admin/promociones/:id/correo',limited(5,60000),auth,soloAdmin,async(req,res)=>{
+ res.json(await sb('rpc/chamba_campaign_email','POST',{p_actor:req.usuario.id,p_id:req.params.id}));
+});
 
 app.get('/api/admin/promociones',auth,soloAdmin,async(req,res)=>res.json(await sb('rpc/chamba_campaign_list','POST',{p_actor:req.usuario.id})));
 app.get('/api/admin/promociones/personas',auth,soloAdmin,async(req,res)=>res.json(await sbAll('usuarios?tipo=in.(cliente,socio)&select=id,nombre,email,tipo,empresa&order=nombre,id')));
@@ -1591,7 +1620,7 @@ app.post('/api/internal/notificaciones',async(req,res)=>{
  const supplied=req.headers.authorization||'',expected='Bearer '+(process.env.CRON_SECRET||'');
  if(!process.env.CRON_SECRET||Buffer.byteLength(supplied)!==Buffer.byteLength(expected)||!crypto.timingSafeEqual(Buffer.from(supplied),Buffer.from(expected)))return res.status(401).json({error:'No autorizado.'});
  const notices=await sb('rpc/chamba_outbox_claim','POST',{});
- for(const n of notices){let error=null;try{const [u]=await sb(`usuarios?id=eq.${n.usuario_id}&select=email`);if(!u?.email)throw Error('Destinatario no disponible');await require('./emailService').emailEvento(u.email,n.titulo,n.mensaje,n.id);}catch(e){error='No se pudo entregar el aviso. Se reintentará.';}
+ for(const n of notices){let error=null;try{await emailPrefs.deliverNotice(n,{db:sb,mailer:require('./emailService'),secret:process.env.JWT_SECRET});}catch(e){error='No se pudo entregar el aviso. Se reintentará.';}
  await sb('rpc/chamba_outbox_ack','POST',{p_id:n.id,p_lease:n.lease,p_error:error});}
  res.json({procesados:notices.length});
 });
