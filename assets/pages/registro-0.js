@@ -195,6 +195,7 @@ async function registrar() {
 
   if(!esEmpresa&&!document.getElementById('f-nacimiento').value)return showError('Ingresá tu fecha de nacimiento.');
   const body = { nombre, email, nombre_usuario, telefono, tipo: tipoSeleccionado, password, direccion_residencia };
+  const gps=window.registrationLocation?.();if(gps)body.ubicacion_residencia=gps;
   if(!esEmpresa)body.fecha_nacimiento=document.getElementById('f-nacimiento').value;
   if(tipoSeleccionado==='socio'&&document.getElementById('f-referido').value.trim())body.codigo_referido=document.getElementById('f-referido').value.trim().toUpperCase();
 

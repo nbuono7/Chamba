@@ -29,3 +29,7 @@ test('birth dates reject missing, impossible and future dates; personal signup p
  for(const value of [undefined,'','2000-02-30','2001-02-29','2999-01-01','01/02/2000','1899-12-31']){const h=harness();const r=await h.send({tipo:'cliente',fecha_nacimiento:value});assert.equal(r.status,400);assert.match(r.body.error,/nacimiento/);assert.equal(h.uploads.length,0);assert.equal(h.writes.length,0);}
  const h=harness();assert.equal((await h.send({tipo:'cliente',fecha_nacimiento:'2000-02-29'})).status,200);assert.equal(h.writes.find(x=>x.url.endsWith('/rpc/chamba_register')).body.p_user.fecha_nacimiento,'2000-02-29');
 });
+test('registration keeps confirmed GPS coordinates for unmapped addresses and rejects invalid coordinates',async()=>{
+ const h=harness();const gps={lat:-39.5,lng:-62.7,accuracy:30};const r=await h.send({tipo:'cliente',ubicacion_residencia:gps});assert.equal(r.status,200);const loc=h.writes.find(x=>x.url.endsWith('/rpc/chamba_register')).body.p_locations[0];assert.equal(loc.lat,gps.lat);assert.equal(loc.lng,gps.lng);
+ for(const bad of [{...gps,lat:0},{...gps,accuracy:500},{...gps,lng:'-62.7'},null])assert.equal((await harness().send({tipo:'cliente',ubicacion_residencia:bad})).status,400);
+});

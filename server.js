@@ -740,9 +740,11 @@ app.post('/api/usuarios/registro', async (req, res) => {
     }
   }
 
-  // La dirección tiene que ser una dirección real (no se acepta cualquier texto)
+  // Coordinates explicitly confirmed by the user may locate an unmapped address.
   if (!direccion_residencia) return res.status(400).json({ error: 'Ingresá tu dirección.' });
-  const coordsResidencia = await geocodificar(direccion_residencia);
+  const gps=req.body.ubicacion_residencia;
+  if(gps!==undefined && (!gps || typeof gps.lat!=='number'||typeof gps.lng!=='number'||typeof gps.accuracy!=='number'||![gps.lat,gps.lng,gps.accuracy].every(Number.isFinite)||gps.lat< -56||gps.lat> -20||gps.lng< -74||gps.lng> -53||gps.accuracy<0||gps.accuracy>200))return res.status(400).json({error:'Ubicación inválida o demasiado aproximada. Volvé a obtenerla.'});
+  const coordsResidencia = gps?{lat:gps.lat,lng:gps.lng,zona:null}:await geocodificar(direccion_residencia);
   if (!coordsResidencia) return res.status(400).json({ error: 'No pudimos encontrar esa dirección. Revisá que esté bien escrita (calle, número y ciudad).' });
   let coordsTrabajo = coordsResidencia;
   const direccionTrabajoFinal = direccion_trabajo || direccion_residencia;
