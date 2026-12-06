@@ -193,24 +193,22 @@ async function geoFetch(url,options){
 }
 // Convierte una dirección de texto en coordenadas (lat/lng) usando OpenStreetMap. Devuelve null si no la encuentra.
 async function geocodificar(direccion) {
+  const results=await buscarDirecciones(direccion);
+  return results[0] || null;
+}
+async function buscarLocal(texto) {
+  const query=texto.trim().replace(/\bav(?:da)?\.?\s+/gi,'avenida ').replace(/,?\s+(?:capital federal|ciudad autonoma de buenos aires|buenos aires)\s*$/i,', CABA').replace(/,?\s+argentina\s*$/i,'');
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&addressdetails=1&q=${encodeURIComponent(direccion)}`;
-    const r = await geoFetch(url, { headers: { 'User-Agent': 'ChamBA/1.0 https://chamba-vert.vercel.app' } });
-    const data = await r.json();
-    if (!Array.isArray(data) || !data.length) return null;
-    const d = data[0];
-    const a = d.address || {};
-    const barrio = a.suburb || a.neighbourhood || a.quarter || a.city_district || '';
-    const ciudad = a.city || a.town || a.village || a.municipality || '';
-    const zona = [barrio, ciudad].filter(Boolean).join(', ') || ciudad || a.state || null;
-    return { lat: parseFloat(d.lat), lng: parseFloat(d.lon), zona };
-  } catch (e) {
-    console.error('❌ Error geocodificando:', e.message);
-    return null;
-  }
+    const r=await fetch('https://servicios.usig.buenosaires.gob.ar/normalizar/?geocodificar=TRUE&maxOptions=6&direccion='+encodeURIComponent(query),{signal:AbortSignal.timeout(8000)});
+    if(!r.ok)return [];
+    const data=await r.json();
+    return (data.direccionesNormalizadas||[]).filter(d=>d.coordenadas&&d.coordenadas.srid===4326&&d.coordenadas.x!=null&&d.coordenadas.y!=null).map(d=>({display_name:d.direccion+', Argentina',lat:Number(d.coordenadas.y),lng:Number(d.coordenadas.x),zona:d.nombre_partido})).filter(d=>Number.isFinite(d.lat)&&Number.isFinite(d.lng)&&d.lat< -20&&d.lat> -56&&d.lng< -53&&d.lng> -74);
+  }catch{return [];}
 }
 // Búsqueda explícita: no se consulta Nominatim mientras la persona escribe.
 async function buscarDirecciones(texto) {
+  const local=await buscarLocal(texto);
+  if(local.length)return local;
   try {
     const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ar&addressdetails=1&q=${encodeURIComponent(texto)}`;
     const r = await geoFetch(url, { headers: { 'User-Agent': 'ChamBA/1.0 https://chamba-vert.vercel.app' } });
