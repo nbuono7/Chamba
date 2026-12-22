@@ -4,6 +4,15 @@ let tipoSeleccionado = null;
 let esEmpresa = false;
 let emailRegistrado = '';
 let timerReenvio = null;
+let catalogoEspecialidades = [];
+
+function mostrarNotaEspecialidad(select) {
+  let nota=select.parentElement.querySelector('[data-nota-rubro]');
+  if(!nota){nota=document.createElement('p');nota.dataset.notaRubro='';nota.className='field-hint';nota.setAttribute('aria-live','polite');select.after(nota);}
+  nota.textContent=catalogoEspecialidades.find(e=>e.nombre===select.value)?.nota_registro||'';
+  nota.hidden=!nota.textContent;
+}
+
 
 // Rubros con matrícula habilitante exigida por ley/normativa (no es una lista completa de "requisitos",
 // es la que determina si desbloqueamos el bloque de matrícula obligatoria en el registro).
@@ -24,6 +33,7 @@ function actualizarRequisitoArca() {
 }
 
 function onCambioEspecialidad() {
+  mostrarNotaEspecialidad(campoPrestador('f-especialidad'));
   if(esEmpresa)return;
   const exige=!!RUBROS_MATRICULA_OBLIGATORIA[document.getElementById('f-especialidad').value];
   document.getElementById('matricula-principal').hidden=!exige;
@@ -45,7 +55,7 @@ function agregarEspecialidad() {
   const select=campo('especialidad','Otra especialidad *','select');
   select.replaceChildren(...[...document.getElementById('f-especialidad').options].map(o=>o.cloneNode(true)));
   const matricula=campo('matricula','Número de matrícula *'),organismo=campo('organismo','Organismo de la matrícula *');
-  const actualizar=()=>{const exige=!!RUBROS_MATRICULA_OBLIGATORIA[select.value];matricula.parentElement.hidden=!exige;organismo.parentElement.hidden=!exige;actualizarRequisitoArca();};
+  const actualizar=()=>{mostrarNotaEspecialidad(select);const exige=!!RUBROS_MATRICULA_OBLIGATORIA[select.value];matricula.parentElement.hidden=!exige;organismo.parentElement.hidden=!exige;actualizarRequisitoArca();};
   select.addEventListener('change',actualizar);actualizar();
   const quitar=document.createElement('button');quitar.type='button';quitar.textContent='Quitar especialidad';quitar.addEventListener('click',()=>{fila.remove();actualizarRequisitoArca();});fila.append(quitar);contenedor.append(fila);actualizarRequisitoArca();
 }
@@ -391,6 +401,7 @@ function showError(msg) {
     const especialidades = await r.json();
     const select = document.getElementById('f-especialidad');
     if (Array.isArray(especialidades)) {
+      catalogoEspecialidades=especialidades;
       select.innerHTML = Chamba.html('<option value="">Elegí una especialidad</option>' +
         especialidades.filter(e => e.activa).map(e => `<option>${Chamba.escape(e.nombre)}</option>`).join(''));
       document.getElementById('empresa-f-especialidad').innerHTML=select.innerHTML;

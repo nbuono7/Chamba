@@ -45,7 +45,7 @@ function onCambioEspecialidad() {
     bloque.style.display = 'none';
     hint.textContent = 'Si no tenés, dejalo vacío';
     verifDesc.innerHTML = Chamba.html(especialidad
-      ? `${Chamba.escape(especialidad)} no exige una matrícula formal, así que esta es tu forma de verificarte: <strong>es obligatorio</strong> completar las dos partes de abajo.`
+      ? `Para ${Chamba.escape(especialidad)}, completá la verificación de experiencia. Las habilitaciones dependen de la tarea y la jurisdicción: <strong>es obligatorio</strong> completar las dos partes de abajo.`
       : 'Si tu rubro no exige matrícula, esta es la forma de verificarte — completá las dos partes de abajo.');
   }
 }
