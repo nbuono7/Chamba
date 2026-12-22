@@ -46,7 +46,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
   const [code, setCode] = useState("");
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(Date.now);
-  const [catalog, setCatalog] = useState<{ nombre: string; activa: boolean }[]>(
+  const [catalog, setCatalog] = useState<{ nombre: string; activa: boolean; nota_registro?: string | null }[]>(
     [],
   );
   const [catalogError, setCatalogError] = useState("");
@@ -54,7 +54,7 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
   const [choosing, setChoosing] = useState<number | null>(null);
   useEffect(() => {
     let active = true;
-    api<{ nombre: string; activa: boolean }[]>("/api/especialidades")
+    api<{ nombre: string; activa: boolean; nota_registro?: string | null }[]>("/api/especialidades")
       .then((rows) => {
         if (active) {
           setCatalog(rows.filter((r) => r.activa));
@@ -410,6 +410,9 @@ export function Registration({ ref }: { ref?: React.Ref<RegistrationHandle> }) {
                           }}
                         />
                       ))}
+                  {!!catalog.find((c) => c.nombre === s.especialidad)?.nota_registro && (
+                    <Copy muted>{catalog.find((c) => c.nombre === s.especialidad)?.nota_registro}</Copy>
+                  )}
                   {!company && requiresLicense(s.especialidad) && (
                     <>
                       {(["matricula", "organismo"] as const).map((key, i) => (
