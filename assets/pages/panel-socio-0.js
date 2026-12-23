@@ -614,21 +614,16 @@ async function calificar(pedidoId, socioId) {
 }
 
 async function consultarIACliente() {
-  const servicio = document.getElementById('cli-p-servicio').value;
-  const desc = document.getElementById('cli-p-desc').value.trim();
-  if (!servicio || !desc) return showInfo('⚠️', 'Falta información', 'Completá el servicio y la descripción primero.');
-  const box = document.getElementById('cli-ia-sugerencia');
-  box.style.display = 'block'; box.innerHTML = Chamba.html('🤖 Consultando a la IA...');
-  try {
-    const r = await api('/api/analizar', 'POST', { servicio, descripcion: desc, fotos:(await Chamba.draftPhotos()).map(url=>url.split(',')[1]) });
-    if (r.error || r.precio_cliente == null) { box.innerHTML = Chamba.html('⚠️ No pudimos consultar la IA en este momento. Probá de nuevo en un momento.'); return; }
-    iaSugerenciaCliente = r;
-    box.innerHTML = Chamba.html(renderTarjetaIA(r));
-    if (r.urgencia) {
-      const chip = document.querySelector(`.chip-btn[data-urgencia="${r.urgencia}"]`);
-      if (chip) elegirUrgenciaCliente(r.urgencia, chip);
-    }
-  } catch(e) { box.innerHTML = Chamba.html('⚠️ No pudimos consultar la IA en este momento. Probá de nuevo en un momento.'); }
+ const field=document.getElementById('cli-p-desc'), select=document.getElementById('cli-p-servicio');
+ const original=field.value, originalService=select.value;
+ const box=document.getElementById('cli-ia-sugerencia');box.style.display='block';
+ ChambaGuide.mount(box,{description:original,service:select.value,photos:await Chamba.draftPhotos(),onUse:async(r,photos)=>{
+  if(field.value!==original||select.value!==originalService)throw Error('Cambiaste el pedido. Volvé a abrir la guía para usar la información actual.');
+  field.value=r.resumen;
+  if([...select.options].some(o=>o.value===r.profesional))select.value=r.profesional;
+  await Chamba.saveDraftPhotos(photos);
+  box.textContent='Resumen incorporado. Revisá el rubro, la descripción, las fotos y la urgencia antes de publicar.';
+ }});
 }
 
 function elegirUrgenciaCliente(valor, btn) {

@@ -123,23 +123,14 @@
   }
 
   async function analyzeWithAI() {
-    if (!usuarioLogueado) { window.location.href = '/login'; return; }
-    const desc = document.getElementById('problem-desc').value.trim();
-    if (!selectedService && !desc && photoBase64List.length === 0) {
-      alert('Por favor elegí un servicio o describí el problema.');
-      return;
-    }
-    setScreen('screen-result');
-    document.getElementById('thinking').style.display = 'flex';
-    document.getElementById('result-content').innerHTML = Chamba.html('');
-    try {
-      const result=await Chamba.api(BACKEND_URL,'/api/analizar','POST',{servicio:selectedService||'No especificado',descripcion:desc,fotos:photoBase64List});
-      await showResult(result);
-    } catch (err) {
-      document.getElementById('thinking').style.display = 'none';
-      document.getElementById('result-content').innerHTML =
-        Chamba.html(`<div class="error-box" role="alert"><strong>Error:</strong> ${Chamba.escape(err.message || 'No se pudo conectar. Verificá tu conexión.')}</div>`);
-    }
+    if (!usuarioLogueado) { window.location.href='/login';return; }
+    setScreen('screen-result');document.getElementById('thinking').style.display='none';
+    const photos=await Promise.all(selectedPhotoFiles.map(leerArchivoComoDataURL));
+    ChambaGuide.mount(document.getElementById('result-content'),{description:document.getElementById('problem-desc').value,service:selectedService||'',photos,onUse:async(r,images)=>{
+      await Chamba.saveDraftPhotos(images);
+      sessionStorage.setItem('chamba_request_draft',JSON.stringify({servicio:r.profesional||selectedService,descripcion:r.resumen}));
+      const user=JSON.parse(localStorage.getItem('chamba_user')||'null');location.href=user?.tipo==='socio'?'/panel-socio':'/panel-cliente';
+    }});
   }
 
   async function showResult(r) {

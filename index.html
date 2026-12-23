@@ -437,7 +437,7 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
 <script src="/assets/shared/purify.min.js"></script>
 <script src="/assets/shared/chamba.js"></script>
 <link rel="stylesheet" href="/assets/shared/chamba.css">
-</head>
+<link rel="stylesheet" href="/assets/shared/ai-guide.css"><script src="/assets/shared/ai-guide.js" defer></script></head>
 <body>
 
 <!-- NAV -->
@@ -446,7 +446,7 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
   <div class="nav-links">
     <a href="#servicios" class="nav-link-desktop">Servicios</a>
     <a href="#como-funciona" class="nav-link-desktop">Cómo funciona</a>
-    <a href="#ia" class="nav-link-desktop">IA</a>
+    <a href="/asistente" class="nav-link-desktop">Consultá a ChamBA</a>
     <a href="/login" style="font-size:14px;color:var(--text-mid);text-decoration:none;padding:8px 16px;border:1px solid var(--border-hover);border-radius:8px;transition:all 0.15s" data-event-0="" data-event-1="">Ingresar</a><a href="/registro" class="nav-cta" style="margin-left:8px">Registrarse</a>
   </div>
 </nav>
@@ -515,7 +515,7 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
     <div class="paso">
       <div class="paso-num">1</div>
       <div class="paso-title">Describí el problema</div>
-      <div class="paso-desc">Contanos qué necesitás y subí fotos si querés. La IA te ayuda a diagnosticarlo al instante.</div>
+      <div class="paso-desc">Contanos qué necesitás y subí fotos si querés. La IA te guía con preguntas para entender qué pasa.</div>
     </div>
     <div class="paso">
       <div class="paso-num">2</div>
@@ -539,24 +539,24 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
 <section id="ia">
   <div>
     <div class="section-label">Inteligencia Artificial</div>
-    <h2 class="section-title">Diagnosticamos tu problema antes de que llegue el profesional</h2>
-    <p class="section-sub">Subí una foto y nuestra IA analiza el problema, te dice qué profesional necesitás y te da un presupuesto estimado.</p>
+    <h2 class="section-title">Entendamos qué pasa, paso a paso</h2>
+    <p class="section-sub">Contanos qué pasa. ChamBA te hace preguntas, sugiere comprobaciones seguras y te orienta sobre el profesional adecuado.</p>
     <ul class="ia-features">
-      <li>Identificá qué profesional necesitás con una foto</li>
-      <li>Presupuesto estimado antes de llamar a nadie</li>
+      <li>Compartí una descripción y fotos si hacen falta</li>
+      <li>Preguntas según tus respuestas</li>
       <li>Recomendaciones mientras esperás al profesional</li>
-      <li>Reconoce marcas, modelos y tipos de instalaciones</li>
-      <li>Te avisa si podés resolverlo vos mismo</li>
+      <li>Resumen editable para tu pedido</li>
+      <li>Ayuda para problemas sencillos, sin obligación de contratar</li>
     </ul>
   </div>
   <div class="ia-demo">
-    <div class="ia-demo-label">Ejemplo de diagnóstico</div>
+    <div class="ia-demo-label">Ejemplo de conversación</div>
     <div class="demo-msg">💬 "Tengo una pérdida de agua debajo del fregadero, lleva 2 días así..."</div>
     <div class="demo-result">
-      <div class="demo-chip"><strong>Profesional recomendado</strong>Plomero matriculado</div>
-      <div class="demo-chip"><strong>Urgencia</strong>Media — no es emergencia inmediata</div>
-      <div class="demo-chip"><strong>Costo estimado</strong>$15.000 – $35.000</div>
-      <div class="demo-chip"><strong>Consejo</strong>Cerrá la llave de paso del fregadero para evitar daños mientras esperás.</div>
+      <div class="demo-chip"><strong>ChamBA pregunta</strong>¿Pierde agua todo el tiempo o solo cuando abrís la canilla?</div>
+      <div class="demo-chip"><strong>Vos respondés</strong>Solo cuando abro la canilla.</div>
+      <div class="demo-chip"><strong>Seguimos la guía</strong>¿Ves de dónde sale el agua, sin tocar ni desarmar nada?</div>
+      <a href="/asistente">Consultá a ChamBA →</a>
     </div>
   </div>
 </section>
@@ -565,14 +565,14 @@ button.servicio-card { font-family:inherit; text-align:left; color:inherit; }
 <section id="app-section">
   <div class="section-label">Pedí tu servicio</div>
   <h2 class="section-title">Empezá ahora</h2>
-  <p class="section-sub">Describí tu problema y la IA te ayuda a entender qué necesitás y cuánto puede costar.</p>
+  <p class="section-sub">Describí tu problema y la IA te ayuda a entender qué profesional necesitás.</p>
 
   <div class="app-wrapper">
     <!-- FORMULARIO -->
     <div class="app-form">
       <div class="app-form-header">
         <div class="app-form-logo"><img class="brand-logo" src="/assets/brand/logo-negro.svg" alt="ChamBA" width="1827" height="295"></div>
-        <div class="app-form-tag">Diagnóstico con IA</div>
+        <div class="app-form-tag">Guía con IA</div>
       </div>
       <div class="app-form-body">
 

@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/asistente",
+      "destination": "/asistente.html"
+    },
+    {
       "source": "/registros-privados",
       "destination": "/registros-privados.html"
     },

@@ -1,4 +1,5 @@
 require('./instrument'); // Sentry SIEMPRE primero, antes de cualquier otro require
+const AI = require('./lib/ai.cjs');
 const {changaCopy}=require('./lib/changa-copy.cjs');
 const Sentry = require('@sentry/node');
 const express = require('express');
@@ -20,11 +21,11 @@ app.use('/api',limited(300));
 app.use(['/api/usuarios/login','/api/verificar-codigo'],limited(30,15*60000));
 app.use(['/api/enviar-codigo','/api/usuarios/olvide-password','/api/usuarios/registro'],limited(10,15*60000));
 app.use(['/api/geocodificar','/api/geocodificar-buscar','/api/geocodificar-inverso'],limited(20));
-app.use('/api/analizar',limited(8,15*60000));
+app.use(['/api/analizar','/api/ia/conversar'],limited(30,15*60000));
 app.post('/api/perfil/foto',limited(6,15*60000),express.json({limit:'12mb'}));
 app.post('/api/pedidos',limited(12,15*60000),express.json({limit:'48mb'}));
 app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad'],limited(6,15*60000));
-app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad','/api/analizar','/api/reclamos'],express.json({limit:'60mb'}));
+app.use(['/api/usuarios/registro','/api/usuarios/solicitar-socio','/api/verificaciones-identidad','/api/analizar','/api/ia/conversar','/api/reclamos'],express.json({limit:'60mb'}));
 app.use(express.json({limit:'256kb'}));
 const uuid = v => typeof v==='string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 for (const param of ['id','pedido_id','socio_id']) app.param(param,(req,res,next,value)=>uuid(value)?next():res.status(400).json({error:'Identificador inválido.'}));
@@ -502,13 +503,16 @@ app.post('/api/admin/promociones/simular',limited(30,15*60000),auth,soloAdmin,as
 app.get('/api/config',async(_,res)=>{const [c]=await sb('chamba_config?select=comision_bps,minimo_centavos');res.json({comision_pct:c.comision_bps/100,piso_comision:c.minimo_centavos/100,precio_minimo:Math.floor(c.minimo_centavos/100)+1});});
 
 // ── IA ──
-app.post('/api/analizar', auth, aiAccountLimit, async (req, res) => {
-  const { servicio, descripcion, fotos } = req.body;
-  if(typeof servicio!=='string'||(descripcion && typeof descripcion!=='string')||(fotos && !Array.isArray(fotos))) return res.status(400).json({error:'Datos inválidos.'});
+async function aiRoute(req,res,chat) {
+ const {servicio='',descripcion='',fotos=[],historial=[],modo='pedido'}=req.body;
+ if(typeof servicio!=='string'||servicio.length>150||typeof descripcion!=='string'||descripcion.length>6000||!Array.isArray(fotos)||(!descripcion.trim()&&!fotos.length)||!['pedido','ayuda'].includes(modo))return res.status(400).json({error:'Completá una descripción o agregá una foto válida.'});
+ try {
+ const history=chat?AI.validateHistory(historial):[];
   if (fotos?.length > 4) return res.status(400).json({ error: 'Máximo 4 fotos.' });
   const content = [];
   if (fotos?.length) {
     for (const b64 of fotos) {
+      if(typeof b64!=='string'||b64.length>12*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))return res.status(400).json({error:'Foto inválida.'});
       let buffer;
       try { buffer = Buffer.from(b64, 'base64'); } catch (e) { return res.status(400).json({ error: 'Una de las fotos está dañada.' }); }
       if (buffer.length > TAMANO_MAX_ARCHIVO) return res.status(400).json({ error: 'Una de las fotos pesa demasiado (máximo 8MB).' });
@@ -517,34 +521,21 @@ app.post('/api/analizar', auth, aiAccountLimit, async (req, res) => {
       content.push({ type: 'image', source: { type: 'base64', media_type: tipoReal, data: b64 } });
     }
   }
-  content.push({ type: 'text', text: `Sos el asistente de ChamBA, empresa argentina de servicios del hogar. Servicio: "${servicio}". Problema: ${descripcion||'(ver fotos)'}. Evaluá la urgencia real del problema (¿puede esperar días, o hay riesgo de daño mayor/inseguridad si no se atiende ya?). El precio sugerido debe reflejar esa urgencia: a mayor urgencia, mayor precio esperable, ya que implica prioridad y rapidez para el profesional. Respondé SOLO en JSON sin backticks: {"profesional":"...","urgencia":"Alta/Media/Baja","diagnostico":"...","precio_min":0,"precio_max":0,"precio_sugerido":0,"recomendacion":"...","puede_solo":false}. El precio_sugerido es el promedio de min y max redondeado.` });
-  try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5', max_tokens: 4000, messages: [{ role: 'user', content }] })
-    });
-    const data = await r.json();
-    if (!r.ok || data.error) { console.error('Error del proveedor IA:',r.status); return res.status(502).json({ error: 'El diagnóstico no está disponible en este momento. Podés publicar tu solicitud sin IA.' }); }
-    const textoCompleto = data.content.map(i => i.text||'').join('');
-    let result;
-    try {
-      result = JSON.parse(textoCompleto.replace(/```json|```/g,'').trim());
-    } catch (e) {
-      console.error('La IA no devolvió JSON válido');
-      return res.status(500).json({ error: 'La IA no pudo procesar este pedido, probá reformular la descripción.' });
-    }
-    if(!result || !['Alta','Media','Baja'].includes(result.urgencia) || ['profesional','diagnostico','recomendacion'].some(k=>typeof result[k]!=='string'||result[k].length>6000) || ['precio_min','precio_max','precio_sugerido'].some(k=>!Number.isFinite(result[k])||result[k]<0||result[k]>100000000) || result.precio_min>result.precio_max) return res.status(502).json({error:'La IA no devolvió una estimación válida. Probá de nuevo.'});
-    result.puede_solo = result.puede_solo===true;
-    const [feeConfig]=await sb('chamba_config?select=comision_bps,minimo_centavos');
-    result.comision_pct = feeConfig.comision_bps / 100;
-    result.precio_cliente = Math.round(result.precio_sugerido);
-    { const { comision, precio_neto } = calcularComision(result.precio_cliente,feeConfig);
-      result.precio_socio = precio_neto;
-      result.comision_chamba = comision; }
-    res.json(result);
-  } catch(e) { console.error('❌ Error en /api/analizar:', e.message); res.status(500).json({ error: 'Error al analizar.' }); }
-});
+
+ const catalog=chat?(await sb('especialidades?activa=eq.true&select=nombre&order=orden.asc')).map(x=>x.nombre):[];
+ const result=await AI.ask({fetch,env:process.env,servicio,descripcion,images:content,historial:history,modo,chat,catalog});
+ if(!chat){
+ const [feeConfig]=await sb('chamba_config?select=comision_bps,minimo_centavos');
+ result.comision_pct=feeConfig.comision_bps/100;
+ result.precio_cliente=Math.round(result.precio_sugerido);
+ const {comision,precio_neto}=calcularComision(result.precio_cliente,feeConfig);
+ result.precio_socio=precio_neto; result.comision_chamba=comision;
+ }
+ return res.json(result);
+ } catch(e){return res.status(e.status||502).json({error:e.status?e.message:'La IA no está disponible. Podés continuar sin IA.'});}
+}
+app.post('/api/analizar',auth,aiAccountLimit,(req,res)=>aiRoute(req,res,false));
+app.post('/api/ia/conversar',auth,aiAccountLimit,(req,res)=>aiRoute(req,res,true));
 
 // ── USUARIOS ──
 // ── ESPECIALIDADES (catálogo, el admin puede bloquear/desbloquear) ──
