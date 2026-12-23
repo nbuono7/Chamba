@@ -1,3 +1,4 @@
+import {router} from "expo-router";
 import { Back } from "./social/Back";
 import {
   Registration,
@@ -106,6 +107,7 @@ export function Overlays() {
                 Cliente.
               </Copy>
             ) : null}
+            <Button secondary title="Consultá a ChamBA" onPress={()=>{app.setMenu(false);router.push("/assistant");}}/>
             <Button
               secondary
               title="Ayuda"

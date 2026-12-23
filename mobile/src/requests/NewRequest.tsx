@@ -1,5 +1,4 @@
-import {readAnalysis, type Analysis} from "./analysis";
-import {money} from "../domain";
+import {Guide} from "../assistant/Guide";
 import { pickUpload } from "../registration/files";
 import type { Upload } from "../registration/model";
 import { Back } from "../social/Back";
@@ -31,24 +30,27 @@ import {
 } from "./model";
 export function NewRequest({
   service,
+  initialDescription = "",
+  initialPhotos = [],
   close,
 }: {
   service: string;
+  initialDescription?: string;
+  initialPhotos?: Upload[];
   close: () => void;
 }) {
   const app = useApp();
   const { colors, token } = app;
   const [draft, setDraft] = useState<RequestDraft>({
     servicio: service,
-    descripcion: "",
+    descripcion: initialDescription,
     ubicacion_id: "",
     urgencia: "Media",
     socio_preferido_id: "",
   });
-  const [analysis, setAnalysis] = useState<{description:string; photos:Upload[]; result:Analysis}>();
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analysisError, setAnalysisError] = useState("");
-  const [photos, setPhotos] = useState<Upload[]>([]);
+  const [photos, setPhotos] = useState<Upload[]>(initialPhotos);
+  const [showCatalog,setShowCatalog]=useState(!service);
+  const [catalog, setCatalog] = useState<{nombre:string;activa:boolean}[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [relations, setRelations] = useState<Relation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export function NewRequest({
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   useEffect(() => {
     let active = true;
+    api<{nombre:string;activa:boolean}[]>("/api/especialidades", token).then(rows=>{if(active)setCatalog(rows.filter(r=>r.activa));}).catch(()=>{});
     api<Location[]>("/api/ubicaciones", token)
       .then((rows) => {
         if (active) {
@@ -159,20 +162,6 @@ export function NewRequest({
       move("done");
     });
   }
-  const currentAnalysis = analysis?.description === draft.descripcion && analysis?.photos === photos ? analysis.result : undefined;
-  async function analyze() {
-    await run(async () => {
-      setAnalyzing(true); setAnalysisError(''); setAnalysis(undefined);
-      try {
-        const response = await app.request<unknown>('/api/analizar', {
-          servicio: draft.servicio, descripcion: draft.descripcion.trim(), fotos: photos.map(photo => photo.data),
-        });
-        setAnalysis({description:draft.descripcion, photos, result:readAnalysis(response)});
-      } catch (e) {
-        setAnalysisError((e as Error).message + ' Podés continuar con tu pedido sin IA.');
-      } finally { setAnalyzing(false); }
-    });
-  }
   async function saveAddress() {
     await run(async () => {
       const body = locationPayload(label, address, floor, reference);
@@ -241,7 +230,9 @@ export function NewRequest({
             <Back disabled={busy} onPress={leave} />
             {stage === "edit" && (
               <>
-                <Title>{service}</Title>
+                <Title>{draft.servicio||"Nueva Changa"}</Title>
+                <Button secondary title="Cambiar rubro" disabled={busy} onPress={()=>setShowCatalog(v=>!v)}/>
+                {showCatalog && catalog.map(item=><Button key={item.nombre} secondary title={(draft.servicio===item.nombre?"✓ ":"")+item.nombre} disabled={busy} onPress={()=>{setDraft(d=>({...d,servicio:item.nombre,socio_preferido_id:""}));setShowCatalog(false);}}/>)}
                 <Field
                   label="¿Qué necesitás resolver?"
                   value={draft.descripcion}
@@ -256,19 +247,7 @@ export function NewRequest({
                 <Copy>Fotos del problema (opcional)</Copy>
                 <View style={{flexDirection:"row",flexWrap:"wrap",gap:12}}>{photos.map((p,i)=><View key={i} style={{gap:6,width:140}}><Image source={{uri:`data:${p.mime};base64,${p.data}`}} accessibilityLabel={`Foto ${i+1}`} style={{width:140,height:110,borderRadius:14}}/><Button secondary title="Quitar foto" disabled={busy} onPress={()=>setPhotos(rows=>rows.filter((_,n)=>n!==i))}/></View>)}</View>
                 <Button secondary title={`Agregar foto (${photos.length}/4)`} disabled={busy || photos.length>=4} onPress={()=>void run(async()=>{const file=await pickUpload(false);if(file)setPhotos(rows=>[...rows,file].slice(0,4));})}/>
-                <View style={{gap:12, padding:16, borderRadius:14, backgroundColor:colors.surface, borderWidth:1, borderColor:colors.line}}>
-                  <Copy size={20}>Orientación con IA</Copy>
-                  <Copy muted>Opcional. Analiza la descripción y las fotos que adjuntaste. La estimación no es un presupuesto ni reemplaza la evaluación del profesional.</Copy>
-                  <Button secondary title={analyzing ? "Analizando…" : currentAnalysis ? "Volver a analizar" : "Analizar mi problema"} disabled={busy || (!draft.descripcion.trim() && !photos.length)} onPress={()=>void analyze()}/>
-                  {!!analysisError && <Copy>{analysisError}</Copy>}
-                  {currentAnalysis && <>
-                    <Copy>{currentAnalysis.diagnostico}</Copy>
-                    <Copy>{currentAnalysis.recomendacion}</Copy>
-                    <Copy>Estimación: {money(currentAnalysis.precio_min)} a {money(currentAnalysis.precio_max)}</Copy>
-                    <Copy>Urgencia sugerida: {currentAnalysis.urgencia}</Copy>
-                    <Button secondary title="Usar urgencia sugerida" disabled={busy} onPress={()=>setDraft(d=>({...d,urgencia:currentAnalysis.urgencia}))}/>
-                  </>}
-                </View>
+                <Guide key={draft.servicio+':'+draft.descripcion+':'+photos.map(p=>p.data.slice(-40)).join(',')} description={draft.descripcion} service={draft.servicio} photos={photos} onUse={(r,images)=>{setDraft(d=>({...d,descripcion:r.resumen,servicio:r.profesional||d.servicio,socio_preferido_id:""}));setPhotos(images);}}/>
                 <Copy>Urgencia</Copy>
                 <Copy muted>
                   Una urgencia más alta puede resultar más costosa.
@@ -365,14 +344,14 @@ export function NewRequest({
                   onPress={() => setChooseFavorite((v) => !v)}
                 />
                 {chooseFavorite &&
-                  eligibleFavorites(relations, service).length === 0 && (
+                  eligibleFavorites(relations, draft.servicio).length === 0 && (
                     <Copy muted>
                       No tenés favoritos para este rubro. Podés agregarlos desde
                       las ofertas de tus Changas.
                     </Copy>
                   )}
                 {chooseFavorite &&
-                  eligibleFavorites(relations, service).map((r) =>
+                  eligibleFavorites(relations, draft.servicio).map((r) =>
                     pick(
                       `Favorito: ${r.socio!.nombre}`,
                       draft.socio_preferido_id === r.socio_id,
@@ -411,7 +390,7 @@ export function NewRequest({
             {stage === "review" && (
               <>
                 <Title>Revisá tu pedido</Title>
-                <Copy size={22}>{service}</Copy>
+                <Copy size={22}>{draft.servicio}</Copy>
                 <Copy>{draft.descripcion.trim()}</Copy>
                 <Copy muted>{photos.length} fotos adjuntas</Copy>
                 <Copy>Urgencia: {draft.urgencia}</Copy>
